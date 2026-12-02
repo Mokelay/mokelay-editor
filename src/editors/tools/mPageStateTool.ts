@@ -108,53 +108,143 @@ import { getPageStateDataFields } from 'mokelay-components/blocks/MPageState.vue
  *       "returns": "Record<string, unknown>",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "获取页面状态",
- *       "description": "返回当前状态的 JSON 深拷贝，顶层字段可由 blocks[blockId] 变量上下文直接读取。"
+ *       "description": "返回当前状态的 JSON 深拷贝，顶层字段可由 blocks[blockId] 变量上下文直接读取。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "getValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": [{ "name": "path", "optional": true, "description": "点号路径；为空时返回完整状态。" }],
+ *       "params": [
+ *         {
+ *           "name": "path",
+ *           "optional": true,
+ *           "description": "点号路径；为空时返回完整状态。",
+ *           "type": "string",
+ *           "label": "路径",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Path",
+ *           "descriptionEn": "Dot-separated state path; numeric segments address array items."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "读取状态值",
- *       "description": "按点号路径读取 JSON 值；数组索引使用数字段，例如 turns.0.response。缺失路径返回 undefined，非法路径抛出错误。"
+ *       "description": "按点号路径读取 JSON 值；数组索引使用数字段，例如 turns.0.response。缺失路径返回 undefined，非法路径抛出错误。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read value",
+ *       "descriptionEn": "Read the value at path; omit path to return the entire state."
  *     },
  *     {
  *       "name": "setValue",
  *       "exposed": true,
  *       "async": false,
  *       "params": [
- *         { "name": "path", "type": "string", "optional": true, "description": "点号路径；支持直接字段、args.path 或 inputs.path。为空时替换完整根状态。" },
- *         { "name": "value", "type": "unknown", "optional": false, "description": "可 JSON 序列化值；支持直接字段、args.value 或 inputs.value。无 path 时必须是 object。" }
+ *         {
+ *           "name": "path",
+ *           "type": "string",
+ *           "optional": true,
+ *           "description": "点号路径；支持直接字段、args.path 或 inputs.path。为空时替换完整根状态。",
+ *           "label": "路径",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Path",
+ *           "descriptionEn": "Dot-separated state path; numeric segments address array items."
+ *         },
+ *         {
+ *           "name": "value",
+ *           "type": "unknown",
+ *           "optional": false,
+ *           "description": "可 JSON 序列化值；支持直接字段、args.value 或 inputs.value。无 path 时必须是 object。",
+ *           "label": "值",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
  *       ],
  *       "returns": "{ ok: boolean, value: Record<string, unknown>, message?: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "设置状态值",
- *       "description": "有 path 时写入路径并按后续数字段自动创建数组，否则创建 object；无 path 时要求 value 为 JSON 对象并替换完整状态。拒绝 __proto__、prototype 和 constructor 路径段。"
+ *       "description": "有 path 时写入路径并按后续数字段自动创建数组，否则创建 object；无 path 时要求 value 为 JSON 对象并替换完整状态。拒绝 __proto__、prototype 和 constructor 路径段。",
+ *       "actionCallable": true,
+ *       "labelEn": "Set value",
+ *       "descriptionEn": "Write a JSON value at path, or replace the root object when path is omitted."
  *     },
  *     {
  *       "name": "merge",
  *       "exposed": true,
  *       "async": false,
- *       "params": [{ "name": "value", "type": "Record<string, unknown>", "optional": false, "description": "浅合并到根状态的可 JSON 序列化对象；支持直接字段、args.value 或 inputs.value。" }],
+ *       "params": [
+ *         {
+ *           "name": "value",
+ *           "type": "Record<string, unknown>",
+ *           "optional": false,
+ *           "description": "浅合并到根状态的可 JSON 序列化对象；支持直接字段、args.value 或 inputs.value。",
+ *           "label": "值",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
+ *       ],
  *       "returns": "{ ok: boolean, value: Record<string, unknown>, message?: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "合并页面状态",
- *       "description": "把 value 浅合并到根状态；嵌套对象不会递归合并。"
+ *       "description": "把 value 浅合并到根状态；嵌套对象不会递归合并。",
+ *       "actionCallable": true,
+ *       "labelEn": "Merge page state",
+ *       "descriptionEn": "Shallow-merge value into the root page state; nested objects are replaced."
  *     },
  *     {
  *       "name": "append",
  *       "exposed": true,
  *       "async": false,
  *       "params": [
- *         { "name": "path", "type": "string", "optional": false, "description": "目标数组的点号路径。" },
- *         { "name": "value", "type": "unknown", "optional": false, "description": "追加的可 JSON 序列化值。" }
+ *         {
+ *           "name": "path",
+ *           "type": "string",
+ *           "optional": false,
+ *           "description": "目标数组的点号路径。",
+ *           "label": "路径",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Path",
+ *           "descriptionEn": "Dot-separated state path; numeric segments address array items."
+ *         },
+ *         {
+ *           "name": "value",
+ *           "type": "unknown",
+ *           "optional": false,
+ *           "description": "追加的可 JSON 序列化值。",
+ *           "label": "值",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
  *       ],
  *       "returns": "{ ok: boolean, value: Record<string, unknown>, message?: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "追加数组项",
- *       "description": "向 path 指向的数组追加值；路径不存在或目标不是数组时，从空数组开始。"
+ *       "description": "向 path 指向的数组追加值；路径不存在或目标不是数组时，从空数组开始。",
+ *       "actionCallable": true,
+ *       "labelEn": "Append array item",
+ *       "descriptionEn": "Append a value to the array at path."
  *     },
  *     {
  *       "name": "clear",
@@ -164,7 +254,9 @@ import { getPageStateDataFields } from 'mokelay-components/blocks/MPageState.vue
  *       "returns": "{ ok: boolean, value: Record<string, unknown>, message?: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MPageState.vue",
  *       "label": "重置页面状态",
- *       "description": "恢复 initialState，并触发 change 和 clear 事件。"
+ *       "description": "恢复 initialState，并触发 change 和 clear 事件。",
+ *       "actionCallable": true,
+ *       "labelEn": "Clear"
  *     }
  *   ],
  *   "dataFields": [
@@ -226,9 +318,16 @@ import { getPageStateDataFields } from 'mokelay-components/blocks/MPageState.vue
  *         "inputs": {
  *           "blockId": "ai-chat-state",
  *           "method": "merge",
- *           "args": { "value": { "isGenerating": true, "error": "" } }
+ *           "args": {
+ *             "value": {
+ *               "isGenerating": true,
+ *               "error": ""
+ *             }
+ *           }
  *         },
- *         "outputs": ["returnData"]
+ *         "outputs": [
+ *           "returnData"
+ *         ]
  *       }
  *     }
  *   ],

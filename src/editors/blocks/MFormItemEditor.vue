@@ -24,13 +24,14 @@ import {
 } from 'mokelay-components/blocks';
 import { resolveLocalizedValue } from 'mokelay-components/runtime';
 import { useContentLocalization } from '@/composables/useContentLocalization';
+import type { EditorToolComponentProps } from '@/editors/editorToolDefinition';
 import MEditorSelector from '@/editors/blocks/MEditorSelector.vue';
 import {
   normalizeSelectorBlock,
   type MEditorSelectorProps
 } from '@/editors/blocks/mEditorSelectorEditorTool';
 
-const props = withDefaults(defineProps<MFormItemProps & {
+const props = withDefaults(defineProps<MFormItemProps & Partial<EditorToolComponentProps> & {
   onChange?: (payload: MFormItemProps) => void;
   onToolChange?: (payload: MFormItemProps) => void;
 }>(), {
@@ -94,6 +95,11 @@ watch(
       <template #control>
         <MEditorSelector
           :edit="true"
+          :get-available-action-blocks="props.getAvailableActionBlocks"
+          :get-available-block-data-sources="props.getAvailableBlockDataSources"
+          :get-available-page-variable-sources="props.getAvailablePageVariableSources"
+          :page-editor="props.pageEditor"
+          :current-block-id="formItem.editor?.id"
           :value="formItem.editor"
           :exclude-tool-names="selectorExcludeToolNames"
           :on-change="handleEditorChange"

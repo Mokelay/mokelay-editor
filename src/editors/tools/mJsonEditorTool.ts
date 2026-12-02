@@ -170,7 +170,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ value: string, layoutJson: object | null, json: unknown, valid: boolean, error: string, recordUuid: string, recordName: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "获取编辑器数据",
- *       "description": "返回原始文本 value、解析结果 json、仅 object 时存在的 layoutJson、valid/error 以及记录标识。无效 JSON 不抛错，而是返回 json=null、layoutJson=null 和 valid=false。"
+ *       "description": "返回原始文本 value、解析结果 json、仅 object 时存在的 layoutJson、valid/error 以及记录标识。无效 JSON 不抛错，而是返回 json=null、layoutJson=null 和 valid=false。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "getJson",
@@ -181,13 +183,22 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *           "name": "strict",
  *           "optional": true,
  *           "type": "boolean",
- *           "description": "默认 true；传 false 时 JSON 语法或根节点校验失败返回 null，不抛出异常。支持直接字段、args.strict 或 inputs.strict。"
+ *           "description": "默认 true；传 false 时 JSON 语法或根节点校验失败返回 null，不抛出异常。支持直接字段、args.strict 或 inputs.strict。",
+ *           "label": "严格校验",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Strict validation",
+ *           "descriptionEn": "Throw on invalid JSON; false returns null instead."
  *         }
  *       ],
  *       "returns": "unknown | null",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "获取 JSON",
- *       "description": "解析并深拷贝返回当前 JSON，可返回对象、数组或标量；会遵守 requireObject 和 allowArray。strict=true 时失败会更新可见错误并抛出 Error。"
+ *       "description": "解析并深拷贝返回当前 JSON，可返回对象、数组或标量；会遵守 requireObject 和 allowArray。strict=true 时失败会更新可见错误并抛出 Error。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read JSON"
  *     },
  *     {
  *       "name": "getLayoutJson",
@@ -198,13 +209,22 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *           "name": "patch",
  *           "optional": true,
  *           "type": "Record<string, unknown>",
- *           "description": "可选对象补丁，支持直接字段、args.patch 或 inputs.patch，会浅合并到解析出的对象 JSON；非 object 补丁按 {} 处理。"
+ *           "description": "可选对象补丁，支持直接字段、args.patch 或 inputs.patch，会浅合并到解析出的对象 JSON；非 object 补丁按 {} 处理。",
+ *           "label": "对象补丁",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Object patch",
+ *           "descriptionEn": "An optional shallow patch applied to the returned object."
  *         }
  *       ],
  *       "returns": "Record<string, unknown>",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "获取布局 JSON",
- *       "description": "严格要求当前 JSON 为对象，解析失败或根节点不是对象时更新可见错误并抛出 Error；返回值不会修改编辑器文本。"
+ *       "description": "严格要求当前 JSON 为对象，解析失败或根节点不是对象时更新可见错误并抛出 Error；返回值不会修改编辑器文本。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read layout JSON"
  *     },
  *     {
  *       "name": "setValue",
@@ -215,13 +235,22 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *           "name": "value",
  *           "optional": true,
  *           "type": "unknown",
- *           "description": "支持直接传入 JSON 值或原始文本字符串，或传入 { args: { value } } / { inputs: { value } }。readonly=true 时抛出 Error。"
+ *           "description": "支持直接传入 JSON 值或原始文本字符串，或传入 { args: { value } } / { inputs: { value } }。readonly=true 时抛出 Error。",
+ *           "label": "值",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
  *         }
  *       ],
  *       "returns": "{ value: string, layoutJson: object | null, json: unknown, valid: boolean, error: string, recordUuid: string, recordName: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "设置 JSON",
- *       "description": "把非 string 值格式化为 JSON 文本，写入编辑器、刷新语法和根节点校验、同步 onChange/onToolChange，并通知 PreviewBlockRuntime。方法返回完整 getData 结果，即使写入内容无效也不抛错。"
+ *       "description": "把非 string 值格式化为 JSON 文本，写入编辑器、刷新语法和根节点校验、同步 onChange/onToolChange，并通知 PreviewBlockRuntime。方法返回完整 getData 结果，即使写入内容无效也不抛错。",
+ *       "actionCallable": true,
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "clear",
@@ -231,7 +260,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ value: string, layoutJson: object | null, json: unknown, valid: boolean, error: string, recordUuid: string, recordName: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "清空 JSON",
- *       "description": "将编辑器重置为默认空对象 {}，触发校验和运行时通知；readonly=true 时抛出 Error。"
+ *       "description": "将编辑器重置为默认空对象 {}，触发校验和运行时通知；readonly=true 时抛出 Error。",
+ *       "actionCallable": true,
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "format",
@@ -241,7 +272,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ value: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MJsonEditor.vue",
  *       "label": "格式化 JSON",
- *       "description": "语法和根节点校验通过后把当前 JSON 文本格式化为两空格缩进并通知运行时；失败时更新可见错误并抛出 Error。"
+ *       "description": "语法和根节点校验通过后把当前 JSON 文本格式化为两空格缩进并通知运行时；失败时更新可见错误并抛出 Error。",
+ *       "actionCallable": true,
+ *       "labelEn": "Format JSON"
  *     }
  *   ],
  *   "dataFields": [
@@ -320,7 +353,10 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *         "label": "AI DSL 请求 JSON",
  *         "value": {
  *           "requirementDocument": "生成一个 CRM：包括客户管理，列表，添加，修改，删除",
- *           "projectContext": { "app": "crm", "datasource": "Mokelay" }
+ *           "projectContext": {
+ *             "app": "crm",
+ *             "datasource": "Mokelay"
+ *           }
  *         },
  *         "placeholder": "{\n  \"requirementDocument\": \"...\"\n}",
  *         "rows": 24,
@@ -334,7 +370,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *             "requirementDocument": {
  *               "type": "string"
  *             },
- *             "projectContext": { "type": "object" }
+ *             "projectContext": {
+ *               "type": "object"
+ *             }
  *           }
  *         },
  *         "requireObject": true,
@@ -346,7 +384,11 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "type": "MJsonEditor",
  *       "data": {
  *         "label": "响应 JSON",
- *         "value": { "status": "complete", "pages": [], "apis": [] },
+ *         "value": {
+ *           "status": "complete",
+ *           "pages": [],
+ *           "apis": []
+ *         },
  *         "rows": 18,
  *         "readonly": true,
  *         "requireObject": true,

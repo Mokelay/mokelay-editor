@@ -189,37 +189,77 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionCardList.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "setItems",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "items",
+ *           "label": "列表数据",
+ *           "type": "unknown[]",
+ *           "description": "替换卡片列表中的全部条目。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Items",
+ *           "descriptionEn": "Replace the complete card item list."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionCardList.vue",
- *       "label": "设置列表数据"
+ *       "label": "设置列表数据",
+ *       "actionCallable": true,
+ *       "description": "替换列表内容并通知状态变更。",
+ *       "labelEn": "Replace items"
  *     },
  *     {
  *       "name": "setActive",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "key",
+ *           "label": "激活项标识",
+ *           "type": "string | number | null",
+ *           "description": "要激活的条目 key；null 清除激活项。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Active key",
+ *           "descriptionEn": "Key of the active item; null clears the selection."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionCardList.vue",
- *       "label": "设置激活项"
+ *       "label": "设置激活项",
+ *       "actionCallable": true,
+ *       "description": "切换当前激活卡片并通知状态变更。",
+ *       "labelEn": "Activate item"
  *     },
  *     {
  *       "name": "clearActive",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionCardList.vue",
- *       "label": "清除激活项"
+ *       "label": "清除激活项",
+ *       "actionCallable": true,
+ *       "description": "取消激活卡片并通知状态变更。",
+ *       "labelEn": "Clear active item"
  *     }
  *   ],
  *   "dataFields": [

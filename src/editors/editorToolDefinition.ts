@@ -7,9 +7,19 @@ import type {
 import type { PreviewBlockRuntime } from 'mokelay-components/runtime';
 import type { PageEditorBridge } from '@/editors/pageEditor';
 
+export type ActionBlockTarget = {
+  blockId: string;
+  blockType: string;
+  blockLabel: string;
+  path: string;
+  data: Record<string, unknown>;
+};
+
 // 所有编辑器工具组件共享的基础 props。
 export type EditorToolComponentProps = {
   edit: boolean;
+  getAvailableActionBlocks?: () => ActionBlockTarget[];
+  getActionEventContext?: () => { event: string; label?: string; description?: string; payload?: string };
   currentBlockId?: string;
   getAvailableBlockDataSources?: GetAvailableBlockDataSources;
   getAvailablePageVariableSources?: GetAvailablePageVariableSources;

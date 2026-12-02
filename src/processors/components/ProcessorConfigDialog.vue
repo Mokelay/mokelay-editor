@@ -11,7 +11,8 @@ import {
   getProcessorDefinition,
   getProcessorsForType,
   normalizeProcessors,
-  processorName
+  processorName,
+  processorDefinitions
 } from 'mokelay-components/processors';
 import type { ProcessorConfig } from 'mokelay-components/processors/types';
 import type { DatasourceSchemaSelection } from 'mokelay-components/datasource';
@@ -26,6 +27,8 @@ const props = defineProps<{
   field?: DatasourceSchemaSelection;
   readonly?: boolean;
   teleportDisabled?: boolean;
+  teleportTo?: string | HTMLElement;
+  allowAnyType?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -39,7 +42,7 @@ const selectedProcessorName = ref('');
 const editorValidity = ref<Record<number, boolean>>({});
 let processorId = 0;
 
-const availableProcessors = computed(() => props.field ? getProcessorsForType(props.field.type) : []);
+const availableProcessors = computed(() => props.allowAnyType ? processorDefinitions : props.field ? getProcessorsForType(props.field.type) : []);
 const canApply = computed(() => draftProcessors.value.every((item) => {
   if (editorValidity.value[item.id] === false) return false;
   const definition = getProcessorDefinition(processorName(item.config));
@@ -104,7 +107,7 @@ function processorWarning(config: ProcessorConfig) {
   const name = processorName(config);
   const definition = getProcessorDefinition(name);
   if (!definition) return t('datasource.processors.unsupported');
-  if (props.field && !definition.supportedTypes.includes(props.field.type)) {
+  if (!props.allowAnyType && props.field && !definition.supportedTypes.includes(props.field.type)) {
     return t('datasource.processors.incompatible');
   }
   return '';
@@ -131,7 +134,7 @@ watch(() => [props.open, props.field?.path], () => {
 </script>
 
 <template>
-  <Teleport to="body" :disabled="teleportDisabled">
+  <Teleport :to="teleportTo || 'body'" :disabled="teleportDisabled">
     <div
       v-if="open && field"
       class="processor-dialog-backdrop"

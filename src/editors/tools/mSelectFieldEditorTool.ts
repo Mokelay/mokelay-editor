@@ -156,7 +156,9 @@ import type { MSelectFieldProps } from 'mokelay-components/blocks/MSelectField.v
  *       "returns": "{ value: string }",
  *       "source": "submodule/mokelay-components/src/blocks/MSelectField.vue",
  *       "description": "优先读取原生 select 当前值；组件尚未挂载时返回 props.value 的 string 形式。供 MForm 与 call_block_method 读取。",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "labelEn": "Read data"
  *     }
  *   ],
  *   "dataFields": [

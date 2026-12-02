@@ -121,19 +121,25 @@ function getLayoutGridDataFields(): BlockDataField[] {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MLayoutGrid.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "saveEditor",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
- *       "source": "submodule/mokelay-components/src/blocks/MLayoutGrid.vue",
- *       "label": "保存编辑器"
+ *       "source": "submodule/mokelay-editor/src/editors/blocks/MLayoutGridEditor.vue",
+ *       "label": "保存编辑器",
+ *       "actionCallable": false,
+ *       "description": "保存内部编辑器的页面内容；仅编辑器使用。",
+ *       "labelEn": "Save editor"
  *     }
  *   ],
  *   "dataFields": [

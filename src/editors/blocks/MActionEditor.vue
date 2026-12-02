@@ -14,10 +14,12 @@ function normalizeMActionEditorProps(props: Partial<MActionEditorProps>): MActio
   return {
     edit: props.edit ?? false,
     currentBlockId: props.currentBlockId,
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     previewRuntime: props.previewRuntime,
     pageEditor: props.pageEditor,
+    getActionEventContext: props.getActionEventContext,
     value: cloneEditorActions(props.value ?? props.modelValue)
   };
 }
@@ -129,7 +131,9 @@ export const mActionEditorTool = defineEditorTool<MActionEditorProps>({
 </script>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
+import ActionInputsForm from '@/actions/components/ActionInputsForm.vue';
+import type { JsonDraft, ValueDraft } from '@/actions/inputContext';
 import { useI18n } from '@/i18n';
 import MActionFlowCanvas from '@/editors/components/MActionFlowCanvas.vue';
 import {
@@ -141,104 +145,17 @@ import {
   type Node
 } from '@vue-flow/core';
 import {
+  actionDefinitions as actionMetadata,
   cloneActions,
   createActionUuid,
   type ActionConfig,
   type ActionNode
 } from 'mokelay-components/actions';
-import type { PageReference } from '@/editors/pageEditor';
-import {
-  listPages,
-  listSystemPages,
-  type PageListItem
-} from '@/services/pagesApi';
-
-const actionDefinitions = [
-  { action: 'trigger_event', title: '触发 Block 事件', alias: '触发 Block 事件', inputs: { blockId: '', event: 'change', payload: {} }, outputs: ['result'] },
-  { action: 'flush_event', title: '等待事件完成', alias: '等待事件完成', inputs: { blockId: '', event: 'change' }, outputs: ['result'] },
-  { action: 'retry_event', title: '重试事件', alias: '重试事件', inputs: { blockId: '', event: 'change' }, outputs: ['result'] },
-  {
-    action: 'execute_ds',
-    title: '调用数据源',
-    alias: '调用数据源',
-    inputs: { dsConfig: {} },
-    outputs: ['rawResponse', 'responses', 'data']
-  },
-  {
-    action: 'confirm',
-    title: '确认',
-    alias: '确认操作',
-    inputs: { title: '提示', content: '是否确认操作？' },
-    outputs: ['result']
-  },
-  {
-    action: 'open_dialog',
-    title: '打开对话框',
-    alias: '打开对话框',
-    inputs: { title: '', pageUUID: '', pageSource: 'user', context: {} },
-    outputs: ['close_result']
-  },
-  {
-    action: 'jump_url',
-    title: '跳转链接',
-    alias: '跳转链接',
-    inputs: { openNew: false, url: '' },
-    outputs: []
-  },
-  {
-    action: 'call_block_method',
-    title: '调用 Block 方法',
-    alias: '调用方法',
-    inputs: { blockId: '', method: '' },
-    outputs: ['returnData']
-  },
-  {
-    action: 'upload_file',
-    title: '上传文件',
-    alias: '上传文件',
-    inputs: {
-      file: { template: '{{event.file}}' },
-      mode: 'direct',
-      endpoint: '',
-      fileField: 'file'
-    },
-    outputs: ['files', 'urls', 'success', 'rawResponse']
-  },
-  {
-    action: 'download_blob',
-    title: '下载文件',
-    alias: '下载文件',
-    inputs: {
-      url: '',
-      fileName: 'download'
-    },
-    outputs: ['downloaded', 'fileName']
-  },
-  {
-    action: 'if_controller',
-    title: 'If',
-    alias: 'If 控制器',
-    type: 'controller' as const,
-    inputs: { value: true },
-    outputs: [],
-    nodes: [
-      { uuid: 'true_node', alias: 'true', value: true, nextAction: null },
-      { uuid: 'false_node', alias: 'false', value: false, nextAction: null }
-    ]
-  },
-  {
-    action: 'switch_controller',
-    title: 'Switch',
-    alias: 'Switch 控制器',
-    type: 'controller' as const,
-    inputs: { value: '', dataType: 'string' },
-    outputs: [],
-    nodes: [
-      { uuid: 'case_1', alias: 'Case', value: '', nextAction: null },
-      { uuid: 'default_node', alias: 'Default', type: 'DEFAULT' as const, nextAction: null }
-    ]
-  }
-];
+const actionDefinitions = actionMetadata.map(definition => ({
+  action: definition.actionName, title: definition.displayName,
+  ...definition.defaultConfig,
+  inputs: definition.defaultConfig.inputs ?? {}, outputs: definition.defaultConfig.outputs ?? []
+}));
 
 const props = defineProps<MActionEditorProps & {
   onToolChange?: (payload: MActionEditorProps) => void;
@@ -250,30 +167,16 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const rootRef = ref<HTMLElement | null>(null);
+const overlayHost = ref<HTMLElement | string>('body');
 const isOpen = ref(false);
 const selectedUuid = ref('');
 const draftActions = ref<ActionConfig[]>(cloneActions(props.modelValue ?? props.value));
-const inputsError = ref('');
 const outputsError = ref('');
-const pageOptions = ref<PageListItem[]>([]);
-const pagesLoading = ref(false);
-const pagesError = ref('');
-const pageSearch = ref('');
-const pageKindFilter = ref<'all' | 'main' | 'sub'>('all');
-const relationNotice = ref('');
-let pagesLoadId = 0;
+const inputDrafts = reactive(new Map<string, JsonDraft>());
+const valueDrafts = reactive(new Map<string, ValueDraft>());
 
 const selectedAction = computed(() => draftActions.value.find((action) => action.uuid === selectedUuid.value) ?? draftActions.value[0] ?? null);
-const selectedOpenDialogTarget = computed(() => readOpenDialogTarget(selectedAction.value));
-const filteredPageOptions = computed(() => {
-  const query = pageSearch.value.trim().toLowerCase();
-  return pageOptions.value.filter((page) => {
-    if (pageKindFilter.value === 'sub' && !page.subPage) return false;
-    if (pageKindFilter.value === 'main' && page.subPage) return false;
-    if (!query) return true;
-    return page.name.toLowerCase().includes(query) || page.uuid.toLowerCase().includes(query);
-  });
-});
 const targetOptions = computed(() => draftActions.value.map((action) => ({
   uuid: action.uuid,
   label: `${action.alias || action.action} / ${action.uuid}`
@@ -326,17 +229,14 @@ watch(
 );
 
 function openDialog() {
+  // Stay inside native modal dialogs; otherwise escape EditorJS stacking contexts.
+  overlayHost.value = rootRef.value?.closest('dialog') ?? document.body;
   // Root-mounted editors do not necessarily receive their emitted value back as props.
   // External updates are synchronized by the closed-dialog watchers above.
   draftActions.value = cloneActions(draftActions.value);
   selectedUuid.value = draftActions.value[0]?.uuid ?? '';
-  inputsError.value = '';
   outputsError.value = '';
-  relationNotice.value = '';
   isOpen.value = true;
-  if (!pageOptions.value.length) {
-    void refreshPageOptions();
-  }
 }
 
 function closeDialog() {
@@ -368,7 +268,6 @@ function emitChanges() {
 
 function selectAction(uuid: string) {
   selectedUuid.value = uuid;
-  inputsError.value = '';
   outputsError.value = '';
 }
 
@@ -440,192 +339,6 @@ function updateSelectedUuid(value: string) {
   });
   selectedUuid.value = nextUuid;
   emitChanges();
-}
-
-function hasOwn(value: Record<string, unknown>, key: string) {
-  return Object.prototype.hasOwnProperty.call(value, key);
-}
-
-function readOpenDialogTarget(action: ActionConfig | null): {
-  target: PageReference | null;
-  error: string;
-  rawUuid: unknown;
-} {
-  if (!action || action.action !== 'open_dialog') {
-    return { target: null, error: '', rawUuid: undefined };
-  }
-  const inputs = isRecord(action.inputs) ? action.inputs : {};
-  const hasCanonical = hasOwn(inputs, 'pageUUID');
-  const hasLegacy = hasOwn(inputs, 'pageUuid');
-  if (hasCanonical && hasLegacy) {
-    return {
-      target: null,
-      error: '页面目标不能同时配置 pageUUID 和 pageUuid，请重新选择固定页面。',
-      rawUuid: inputs.pageUUID
-    };
-  }
-  const rawUuid = hasCanonical ? inputs.pageUUID : inputs.pageUuid;
-  if (typeof rawUuid !== 'string' || !rawUuid.trim() || rawUuid.includes('{{') || rawUuid.includes('}}')) {
-    return {
-      target: null,
-      error: rawUuid === undefined || rawUuid === ''
-        ? '请选择固定页面。'
-        : '不支持动态页面目标，请重新选择固定页面。',
-      rawUuid
-    };
-  }
-  if (inputs.pageSource !== undefined && inputs.pageSource !== 'user' && inputs.pageSource !== 'system') {
-    return { target: null, error: '页面来源配置无效。', rawUuid };
-  }
-  return {
-    target: {
-      uuid: rawUuid.trim(),
-      source: inputs.pageSource === 'system' ? 'system' : 'user'
-    },
-    error: '',
-    rawUuid
-  };
-}
-
-function pageOptionValue(page: Pick<PageListItem, 'source' | 'uuid'>) {
-  return `${page.source}:${page.uuid}`;
-}
-
-function isPageReferenceAllowed(page: Pick<PageListItem, 'source' | 'uuid'>) {
-  return props.pageEditor?.canReference({ uuid: page.uuid, source: page.source }).allowed ?? true;
-}
-
-function selectedPageOptionValue() {
-  const target = selectedOpenDialogTarget.value.target;
-  return target ? pageOptionValue(target) : '';
-}
-
-function updateOpenDialogInputs(patch: Record<string, unknown>) {
-  const action = selectedAction.value;
-  if (!action || action.action !== 'open_dialog') return;
-  const inputs = isRecord(action.inputs) ? { ...action.inputs } : {};
-  Object.assign(inputs, patch);
-  if (Object.prototype.hasOwnProperty.call(patch, 'pageUUID')) {
-    delete inputs.pageUuid;
-  }
-  action.inputs = inputs;
-  inputsError.value = '';
-  relationNotice.value = '';
-  emitChanges();
-}
-
-function selectOpenDialogPage(value: string) {
-  const separatorIndex = value.indexOf(':');
-  if (separatorIndex < 0) return;
-  const source = value.slice(0, separatorIndex) === 'system' ? 'system' : 'user';
-  const uuid = value.slice(separatorIndex + 1).trim();
-  if (!uuid) return;
-  updateOpenDialogInputs({ pageUUID: uuid, pageSource: source });
-}
-
-function updateOpenDialogContext(value: string) {
-  try {
-    const parsed = JSON.parse(value);
-    if (!isRecord(parsed)) throw new Error('context must be an object');
-    inputsError.value = '';
-    updateOpenDialogInputs({ context: parsed });
-  } catch {
-    inputsError.value = '请输入有效的 context JSON 对象。';
-  }
-}
-
-async function refreshPageOptions() {
-  const loadId = ++pagesLoadId;
-  pagesLoading.value = true;
-  pagesError.value = '';
-  try {
-    const [userPages, systemPages] = await Promise.allSettled([
-      listPages({ page: 1, pageSize: 1000 }),
-      listSystemPages()
-    ]);
-    if (loadId !== pagesLoadId) return;
-    pageOptions.value = [
-      ...(userPages.status === 'fulfilled' ? userPages.value : []),
-      ...(systemPages.status === 'fulfilled' ? systemPages.value : [])
-    ];
-    if (userPages.status === 'rejected' && systemPages.status === 'rejected') {
-      pagesError.value = '页面列表加载失败。';
-    }
-  } finally {
-    if (loadId === pagesLoadId) pagesLoading.value = false;
-  }
-}
-
-async function createOpenDialogPage() {
-  const action = selectedAction.value;
-  if (!action || !props.pageEditor) return;
-  pagesError.value = '';
-  if (!props.pageEditor.canCreateSubPage) {
-    pagesError.value = '当前为临时编排会话，不能创建子页面。';
-    return;
-  }
-  try {
-    const result = await props.pageEditor.createUserSubPage({
-      kind: 'open_dialog',
-      blockId: props.currentBlockId,
-      actionUuid: action.uuid
-    }, {
-      name: typeof action.inputs?.title === 'string' ? action.inputs.title : undefined
-    });
-    if (result.status !== 'saved') return;
-    const page: PageListItem = {
-      uuid: result.page.uuid,
-      name: result.page.name,
-      source: 'user',
-      subPage: result.page.subPage,
-      quotes: result.page.quotes,
-      dependencies: result.page.dependencies
-    };
-    pageOptions.value = [page, ...pageOptions.value.filter((item) => pageOptionValue(item) !== pageOptionValue(page))];
-    updateOpenDialogInputs({ pageUUID: page.uuid, pageSource: 'user' });
-    relationNotice.value = '子页面已保存；待当前页面保存后建立引用关系。';
-  } catch (error) {
-    pagesError.value = error instanceof Error ? error.message : '无法打开子页面编排器。';
-  }
-}
-
-async function editOpenDialogPage() {
-  const action = selectedAction.value;
-  const target = selectedOpenDialogTarget.value.target;
-  if (!action || !target || !props.pageEditor) return;
-  pagesError.value = '';
-  try {
-    await props.pageEditor.openExisting(target, {
-      kind: 'open_dialog',
-      blockId: props.currentBlockId,
-      actionUuid: action.uuid
-    });
-  } catch (error) {
-    pagesError.value = error instanceof Error ? error.message : '无法打开子页面编排器。';
-  }
-}
-
-function updateInputs(value: string) {
-  const action = selectedAction.value;
-  if (!action) return;
-  try {
-    const parsed = JSON.parse(value);
-    if (!isRecord(parsed)) {
-      throw new Error('inputs must be an object');
-    }
-    inputsError.value = '';
-    action.inputs = parsed;
-    emitChanges();
-  } catch {
-    inputsError.value = '请输入有效 JSON 对象。';
-  }
-}
-
-function updateEventPayload(value: string) {
-  try {
-    const payload: unknown = JSON.parse(value);
-    updateInputs(JSON.stringify({ ...selectedAction.value?.inputs, payload }));
-  } catch { inputsError.value = '请输入有效的 payload JSON。'; }
 }
 
 function updateOutputs(value: string) {
@@ -750,11 +463,12 @@ function cloneValue<T>(value: T): T {
 </script>
 
 <template>
-  <div class="m-action-editor" data-testid="m-action-editor">
+  <div ref="rootRef" class="m-action-editor" data-testid="m-action-editor">
     <button type="button" class="m-action-editor__open mk-form-button" data-testid="m-action-editor-open" @click="openDialog">
       {{ t('editor.events.configureActions') }}
     </button>
 
+    <Teleport :to="overlayHost">
     <div v-if="isOpen" class="m-action-editor__overlay" data-testid="m-action-editor-dialog">
       <section class="m-action-editor__dialog mk-form-dialog mk-form-dialog--canvas mk-form-dialog-panel mk-form-scope" role="dialog" aria-modal="true">
         <header class="m-action-editor__header mk-form-dialog-header">
@@ -835,101 +549,8 @@ function cloneValue<T>(value: T): T {
                 <input class="mk-form-control" :value="selectedAction.action" disabled />
               </label>
 
-              <div v-if="selectedAction.action === 'open_dialog'" class="m-action-editor__page-reference" data-testid="m-action-open-dialog-fields">
-                <label class="mk-form-field">
-                  <span>弹窗标题</span>
-                  <input class="mk-form-control"
-                    :value="typeof selectedAction.inputs?.title === 'string' ? selectedAction.inputs.title : ''"
-                    data-testid="m-action-dialog-title"
-                    @input="updateOpenDialogInputs({ title: ($event.target as HTMLInputElement).value })"
-                  />
-                </label>
-
-                <div class="m-action-editor__page-filters">
-                  <input class="mk-form-control" v-model="pageSearch" type="search" placeholder="按名称或 UUID 搜索" data-testid="m-action-page-search" />
-                  <select class="mk-form-control" v-model="pageKindFilter" data-testid="m-action-page-kind-filter">
-                    <option value="all">全部页面</option>
-                    <option value="main">主页面</option>
-                    <option value="sub">子页面</option>
-                  </select>
-                </div>
-
-                <label class="mk-form-field">
-                  <span>固定页面目标</span>
-                  <select class="mk-form-control"
-                    :value="selectedPageOptionValue()"
-                    data-testid="m-action-dialog-page"
-                    @change="selectOpenDialogPage(($event.target as HTMLSelectElement).value)"
-                  >
-                    <option value="">请选择页面</option>
-                    <option
-                      v-if="selectedOpenDialogTarget.target && !pageOptions.some((page) => pageOptionValue(page) === selectedPageOptionValue())"
-                      :value="selectedPageOptionValue()"
-                    >
-                      {{ selectedOpenDialogTarget.target.uuid }}（当前配置）
-                    </option>
-                    <option
-                      v-for="page in filteredPageOptions"
-                      :key="pageOptionValue(page)"
-                      :value="pageOptionValue(page)"
-                      :disabled="!isPageReferenceAllowed(page)"
-                    >
-                      {{ page.name || page.uuid }} · {{ page.source === 'system' ? '系统' : '用户' }} · {{ page.subPage ? '子页面' : '主页面' }}{{ isPageReferenceAllowed(page) ? '' : ' · 循环引用' }}
-                    </option>
-                  </select>
-                </label>
-
-                <p v-if="selectedOpenDialogTarget.error" class="m-action-editor__error" data-testid="m-action-page-target-error">
-                  {{ selectedOpenDialogTarget.error }}
-                </p>
-
-                <div class="m-action-editor__page-actions">
-                  <button class="mk-form-button" type="button" :disabled="!pageEditor || !edit || !pageEditor.canCreateSubPage" data-testid="m-action-create-subpage" @click="createOpenDialogPage">
-                    新建子页面
-                  </button>
-                  <button class="mk-form-button"
-                    type="button"
-                    :disabled="!pageEditor || !selectedOpenDialogTarget.target"
-                    data-testid="m-action-edit-subpage"
-                    @click="editOpenDialogPage"
-                  >
-                    {{ selectedOpenDialogTarget.target?.source === 'system' || !pageEditor?.canPersist ? '临时编排页面' : '编排页面' }}
-                  </button>
-                  <button class="mk-form-button" type="button" :disabled="pagesLoading" data-testid="m-action-refresh-pages" @click="refreshPageOptions">
-                    {{ pagesLoading ? '加载中…' : '刷新列表' }}
-                  </button>
-                </div>
-
-                <label class="mk-form-field">
-                  <span>context</span>
-                  <textarea class="mk-form-control"
-                    :value="formatJson(selectedAction.inputs?.context)"
-                    rows="5"
-                    data-testid="m-action-dialog-context"
-                    @change="updateOpenDialogContext(($event.target as HTMLTextAreaElement).value)"
-                  ></textarea>
-                </label>
-                <p v-if="pagesError" class="m-action-editor__error">{{ pagesError }}</p>
-                <p v-if="relationNotice" class="m-action-editor__notice" data-testid="m-action-relation-notice">{{ relationNotice }}</p>
-              </div>
-
-              <template v-else-if="['flush_event', 'retry_event', 'trigger_event'].includes(selectedAction.action)">
-                <label class="mk-form-field"><span>Block ID</span><input class="mk-form-control" data-testid="m-action-event-block" :value="selectedAction.inputs?.blockId" @input="updateInputs(JSON.stringify({ ...selectedAction.inputs, blockId: ($event.target as HTMLInputElement).value }))"></label>
-                <label class="mk-form-field"><span>事件</span><input class="mk-form-control" data-testid="m-action-event-name" :value="selectedAction.inputs?.event" @input="updateInputs(JSON.stringify({ ...selectedAction.inputs, event: ($event.target as HTMLInputElement).value }))"></label>
-                <label class="mk-form-field" v-if="selectedAction.action === 'trigger_event'"><span>payload</span><textarea class="mk-form-control" data-testid="m-action-event-payload" :value="formatJson(selectedAction.inputs?.payload ?? {})" rows="5" @change="updateEventPayload(($event.target as HTMLTextAreaElement).value)"></textarea></label>
-              </template>
-              <template v-else>
-                <label class="mk-form-field">
-                  <span>inputs</span>
-                  <textarea class="mk-form-control"
-                    :value="formatJson(selectedAction.inputs)"
-                    rows="8"
-                    data-testid="m-action-inputs"
-                    @change="updateInputs(($event.target as HTMLTextAreaElement).value)"
-                  ></textarea>
-                </label>
-              </template>
-              <p v-if="inputsError" class="m-action-editor__error">{{ inputsError }}</p>
+              <ActionInputsForm :action="selectedAction" :actions="draftActions" :host="props" :drafts="inputDrafts" :value-drafts="valueDrafts"
+                @change="updateSelectedAction({ inputs: $event })" />
 
               <label class="mk-form-field">
                 <span>outputs</span>
@@ -1004,6 +625,7 @@ function cloneValue<T>(value: T): T {
         </div>
       </section>
     </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1171,31 +793,6 @@ function cloneValue<T>(value: T): T {
   border: 1px solid rgb(226 232 240);
   border-radius: 8px;
   padding: 10px;
-}
-
-.m-action-editor__page-reference {
-  margin-bottom: 12px;
-  border: 1px solid rgb(226 232 240);
-  border-radius: 10px;
-  padding: 10px;
-}
-
-.m-action-editor__page-filters,
-.m-action-editor__page-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: var(--mk-form-field-gap);
-}
-
-.m-action-editor__page-actions button {
-  flex: 1;
-}
-
-.m-action-editor__notice {
-  margin: 0 0 10px;
-  color: rgb(13 116 144);
-  font-size: 12px;
 }
 
 .m-action-editor__error {

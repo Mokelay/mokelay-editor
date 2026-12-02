@@ -107,7 +107,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ value: unknown, json: unknown }",
  *       "source": "submodule/mokelay-components/src/blocks/MJson.vue",
  *       "label": "获取当前 JSON",
- *       "description": "返回当前展示的 JSON 值；如果已通过 setValue 写入运行时值，则优先返回运行时值。"
+ *       "description": "返回当前展示的 JSON 值；如果已通过 setValue 写入运行时值，则优先返回运行时值。",
+ *       "actionCallable": true,
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "setValue",
@@ -118,13 +120,22 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *           "name": "value",
  *           "type": "unknown",
  *           "optional": true,
- *           "description": "支持直接传入 JSON 值，或传入 { args: { value } } / { inputs: { value } } 的 call_block_method 调用对象。缺省或不可用值归一化为 null。"
+ *           "description": "支持直接传入 JSON 值，或传入 { args: { value } } / { inputs: { value } } 的 call_block_method 调用对象。缺省或不可用值归一化为 null。",
+ *           "label": "值",
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
  *         }
  *       ],
  *       "returns": "{ value: unknown, json: unknown }",
  *       "source": "submodule/mokelay-components/src/blocks/MJson.vue",
  *       "label": "设置 JSON",
- *       "description": "深拷贝并写入运行时 JSON 值，重置搜索、高亮和展开状态，刷新查看器并通知 PreviewBlockRuntime。运行时值优先于后续 props.value 更新。"
+ *       "description": "深拷贝并写入运行时 JSON 值，重置搜索、高亮和展开状态，刷新查看器并通知 PreviewBlockRuntime。运行时值优先于后续 props.value 更新。",
+ *       "actionCallable": true,
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "clear",
@@ -134,7 +145,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ value: null, json: null }",
  *       "source": "submodule/mokelay-components/src/blocks/MJson.vue",
  *       "label": "清空 JSON",
- *       "description": "把运行时值设为 null，清空搜索和高亮，查看器进入空态；不会恢复静态 props.value。"
+ *       "description": "把运行时值设为 null，清空搜索和高亮，查看器进入空态；不会恢复静态 props.value。",
+ *       "actionCallable": true,
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "copy",
@@ -144,7 +157,9 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "returns": "{ copied: boolean }",
  *       "source": "submodule/mokelay-components/src/blocks/MJson.vue",
  *       "label": "复制 JSON",
- *       "description": "优先使用 Clipboard API，失败时回退到 document.execCommand；无有效 JSON 或两种复制方式都失败时返回 copied=false。"
+ *       "description": "优先使用 Clipboard API，失败时回退到 document.execCommand；无有效 JSON 或两种复制方式都失败时返回 copied=false。",
+ *       "actionCallable": true,
+ *       "labelEn": "Copy JSON"
  *     }
  *   ],
  *   "dataFields": [
@@ -211,10 +226,14 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *           "blockId": "generation-result",
  *           "method": "setValue",
  *           "args": {
- *             "value": { "template": "{{actions['generate-dsl'].outputs.data}}" }
+ *             "value": {
+ *               "template": "{{actions['generate-dsl'].outputs.data}}"
+ *             }
  *           }
  *         },
- *         "outputs": ["returnData"]
+ *         "outputs": [
+ *           "returnData"
+ *         ]
  *       }
  *     }
  *   ],

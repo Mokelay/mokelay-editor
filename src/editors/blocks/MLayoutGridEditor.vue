@@ -99,6 +99,7 @@ function createNestedTools(
   const baseTools = {
     ...(createEditorTools({
       edit: true,
+      getAvailableActionBlocks: props.getAvailableActionBlocks,
       getAvailableBlockDataSources: props.getAvailableBlockDataSources,
       getAvailablePageVariableSources: props.getAvailablePageVariableSources,
       previewRuntime: previewRuntime ?? props.previewRuntime

@@ -129,6 +129,7 @@ test('preserves the viewport during edits and refits each time the dialog opens'
 test('does not discard an unfinished inspector edit when zooming the canvas', async ({ page }) => {
   await seedActions(page, actions(1));
   await expectAllContentInside(page, 1);
+  await page.getByTestId('m-action-inputs-json-toggle').click();
   const inputs = page.getByTestId('m-action-inputs');
   const pending = '{\n  "blockId": "new_target",\n  "method": "getData"\n}';
   await inputs.fill(pending);

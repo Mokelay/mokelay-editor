@@ -238,73 +238,151 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "name": "selectFiles",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "选择文件"
+ *       "label": "选择文件",
+ *       "actionCallable": true,
+ *       "description": "打开文件选择窗口。",
+ *       "labelEn": "Select files"
  *     },
  *     {
  *       "name": "upload",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "上传"
+ *       "label": "上传",
+ *       "actionCallable": true,
+ *       "description": "上传当前待上传文件并更新文件状态。",
+ *       "labelEn": "Upload files"
  *     },
  *     {
  *       "name": "clear",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "清空"
+ *       "label": "清空",
+ *       "actionCallable": true,
+ *       "description": "清空当前值并更新组件。",
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "removeFile",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "fileId",
+ *           "label": "文件标识",
+ *           "type": "string",
+ *           "description": "待移除文件的 ID 或文件名。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "File ID",
+ *           "descriptionEn": "ID or name of the file to remove."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "移除文件"
+ *       "label": "移除文件",
+ *       "actionCallable": true,
+ *       "description": "从当前列表及待上传文件中移除指定文件。",
+ *       "labelEn": "Remove file"
  *     },
  *     {
  *       "name": "downloadTemplate",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "下载模板"
+ *       "label": "下载模板",
+ *       "actionCallable": true,
+ *       "description": "下载配置中的导入模板。",
+ *       "labelEn": "Download template"
  *     },
  *     {
  *       "name": "parseFiles",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "解析文件"
+ *       "label": "解析文件",
+ *       "actionCallable": true,
+ *       "description": "解析当前文件并更新预览数据。",
+ *       "labelEn": "Parse files"
  *     },
  *     {
  *       "name": "setValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "files",
+ *           "label": "文件列表",
+ *           "type": "object[]",
+ *           "description": "替换已上传文件列表，清空本地待上传文件。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "items": {
+ *             "type": "object",
+ *             "properties": {
+ *               "name": {
+ *                 "type": "string"
+ *               },
+ *               "size": {
+ *                 "type": "number"
+ *               },
+ *               "type": {
+ *                 "type": "string"
+ *               },
+ *               "url": {
+ *                 "type": "string"
+ *               },
+ *               "status": {
+ *                 "type": "string"
+ *               },
+ *               "response": {
+ *                 "type": "unknown"
+ *               },
+ *               "error": {
+ *                 "type": "string"
+ *               }
+ *             }
+ *           },
+ *           "labelEn": "Files",
+ *           "descriptionEn": "Replace the uploaded file list and clear pending local uploads."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "设置值"
+ *       "label": "设置值",
+ *       "actionCallable": true,
+ *       "description": "设置已上传文件列表并通知状态变更。",
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MUploadImport.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     }
  *   ],
  *   "dataFields": [

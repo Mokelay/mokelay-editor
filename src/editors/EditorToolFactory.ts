@@ -310,6 +310,9 @@ export default class EditorToolFactory {
               ...(typeof this.pendingInput.currentBlockId === 'string'
                 ? { currentBlockId: this.pendingInput.currentBlockId }
                 : {}),
+              ...(typeof this.pendingInput.getAvailableActionBlocks === 'function'
+                ? { getAvailableActionBlocks: this.pendingInput.getAvailableActionBlocks }
+                : {}),
               ...(typeof this.pendingInput.getAvailableBlockDataSources === 'function'
                 ? { getAvailableBlockDataSources: this.pendingInput.getAvailableBlockDataSources }
                 : {}),
@@ -502,7 +505,8 @@ export default class EditorToolFactory {
             this.events = cloneBlockEvents(events);
             this.blockApi?.dispatchChange();
           },
-          pageEditor: this.state?.pageEditor
+          pageEditor: this.state?.pageEditor,
+          actionContext: this.state ?? undefined
         });
         this.eventsDialog.mount();
       }
@@ -726,6 +730,7 @@ export default class EditorToolFactory {
         return {
           edit,
           currentBlockId: typeof state.currentBlockId === 'string' ? state.currentBlockId : undefined,
+          getAvailableActionBlocks: state.getAvailableActionBlocks,
           getAvailableBlockDataSources: state.getAvailableBlockDataSources,
           getAvailablePageVariableSources: state.getAvailablePageVariableSources,
           pageEditor: state.pageEditor,

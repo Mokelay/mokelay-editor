@@ -1,3 +1,6 @@
+import { normalizeClientBlockMethods, type ClientBlockMethodDefinition } from './clientBlockMethods.mjs';
+export { normalizeClientBlockMethods };
+export type { ClientBlockMethodDefinition, ClientBlockMethodParameter } from './clientBlockMethods.mjs';
 import { apiClient } from '@/composables/useApi';
 import { getLocalClientBlockDocs } from '@/editors/localClientBlockDocs';
 
@@ -126,7 +129,7 @@ export type NormalizedClientBlockDoc = Required<Pick<ClientBlockDoc,
   defaultData: Record<string, unknown>;
   properties: ClientBlockPropertyField[];
   events: ClientBlockEventDefinition[];
-  methods: unknown[];
+  methods: ClientBlockMethodDefinition[];
   dataFields: unknown[];
   saveRules: ClientBlockSaveRule[];
 };
@@ -226,7 +229,7 @@ export function normalizeClientBlockDoc(doc: ClientBlockDoc, index = 0): Normali
     defaultData,
     properties: arrayValue<ClientBlockPropertyField>(doc.properties ?? doc.property_schema),
     events: normalizeClientBlockEvents(doc.events ?? doc.event_schema),
-    methods: arrayValue(doc.methods ?? doc.method_schema),
+    methods: normalizeClientBlockMethods(doc.methods ?? doc.method_schema),
     dataFields: arrayValue(doc.dataFields ?? doc.data_fields_schema),
     saveRules: arrayValue<ClientBlockSaveRule>(doc.saveRules ?? doc.save_schema),
     examples: arrayValue(doc.examples)
@@ -310,4 +313,8 @@ export async function loadClientBlockDocs() {
   });
 
   return loadingPromise;
+}
+
+export function getClientBlockMethods(blockType: string): ClientBlockMethodDefinition[] {
+  return getClientBlockDocSnapshot(blockType)?.methods.filter(method => method.actionCallable && method.exposed) ?? [];
 }

@@ -117,7 +117,8 @@ const actionEditorDoc = {
 };
 
 const pageApiHeaders = {
-  'access-control-allow-origin': '*',
+  'access-control-allow-origin': 'http://127.0.0.1:4173',
+  'access-control-allow-credentials': 'true',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
   'access-control-allow-headers': 'content-type',
   'content-type': 'application/json'
@@ -221,7 +222,7 @@ test('creates an open_dialog child with an editable generated page slug', async 
 
   await expect(host).not.toBeVisible();
   await expect(page.getByTestId('m-action-dialog-page')).toHaveValue('user:dialog_customer');
-  await expect(page.getByTestId('m-action-relation-notice')).toContainText('待当前页面保存后建立引用关系');
+  await expect(page.getByTestId('m-action-relation-notice')).toContainText('the reference will be established when this page is saved');
   expect(api.pageCreatePayloads).toContainEqual(expect.objectContaining({
     uuid: 'dialog_customer',
     name: 'Dialog customer'
@@ -679,7 +680,7 @@ test('confirms before discarding a dirty standalone system-page draft', async ({
   });
   await page.getByTestId('back-to-page-list-button').click();
   await accepted;
-  await expect(page).toHaveURL(/#\/pages$/);
+  await expect(page).toHaveURL(/#\/$/);
 });
 
 test('confirms a browser reload and restores the system asset instead of a local draft', async ({ page }) => {

@@ -74,28 +74,65 @@ export type MPageToolProps = {
  *       "name": "saveEditor",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
- *       "source": "submodule/mokelay-components/src/blocks/MPage.vue",
- *       "label": "保存编辑器"
+ *       "source": "submodule/mokelay-editor/src/editors/page/MPageEditor.vue",
+ *       "label": "保存编辑器",
+ *       "actionCallable": false,
+ *       "description": "保存内部编辑器的页面内容；仅编辑器使用。",
+ *       "labelEn": "Save editor"
  *     },
  *     {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MPage.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "close",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "reason",
+ *           "label": "关闭原因",
+ *           "type": "string",
+ *           "description": "关闭原因，例如 success 或 cancel。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Close reason",
+ *           "descriptionEn": "Close reason, such as success or cancel."
+ *         },
+ *         {
+ *           "name": "result",
+ *           "label": "返回结果",
+ *           "type": "unknown",
+ *           "description": "回传给打开弹窗的动作。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Return value",
+ *           "descriptionEn": "Result passed back to the action that opened this page."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MPage.vue",
- *       "label": "关闭"
+ *       "label": "关闭",
+ *       "actionCallable": true,
+ *       "description": "关闭当前页面弹窗并回传关闭原因及结果。",
+ *       "labelEn": "Close page",
+ *       "descriptionEn": "Close this page dialog and return the reason and result."
  *     }
  *   ],
  *   "dataFields": [

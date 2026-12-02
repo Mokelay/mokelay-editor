@@ -19,6 +19,7 @@ export interface MVariableValueEditorProps extends EditorToolComponentProps {
   variables?: EditorVariableOption[];
   blockDataSources?: EditorBlockDataSource[];
   pageVariableSources?: EditorPageVariableSource[];
+  getAvailableActionBlocks?: import("@/editors/editorToolDefinition").EditorToolComponentProps["getAvailableActionBlocks"];
   getAvailableBlockDataSources?: EditorGetAvailableBlockDataSources;
   getAvailablePageVariableSources?: EditorGetAvailablePageVariableSources;
   valueType?: EditorVariableValueDataType;
@@ -48,6 +49,7 @@ function normalizeMVariableValueEditorProps(props: Partial<MVariableValueEditorP
   return {
     edit: props.edit ?? false,
     currentBlockId: stringValue(props.currentBlockId),
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     value: serializeEditorVariableValueConfig(normalizeEditorVariableValueConfig(value)),
@@ -113,11 +115,26 @@ function normalizeMVariableValueEditorProps(props: Partial<MVariableValueEditorP
  *       "label": "值类型",
  *       "type": "select",
  *       "options": [
- *         { "value": "string", "label": "字符串" },
- *         { "value": "number", "label": "数字" },
- *         { "value": "boolean", "label": "布尔" },
- *         { "value": "object", "label": "对象" },
- *         { "value": "array", "label": "数组" }
+ *         {
+ *           "value": "string",
+ *           "label": "字符串"
+ *         },
+ *         {
+ *           "value": "number",
+ *           "label": "数字"
+ *         },
+ *         {
+ *           "value": "boolean",
+ *           "label": "布尔"
+ *         },
+ *         {
+ *           "value": "object",
+ *           "label": "对象"
+ *         },
+ *         {
+ *           "value": "array",
+ *           "label": "数组"
+ *         }
  *       ]
  *     },
  *     {
@@ -174,33 +191,59 @@ function normalizeMVariableValueEditorProps(props: Partial<MVariableValueEditorP
  *       "name": "setValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "value: unknown",
+ *       "params": [
+ *         {
+ *           "name": "value",
+ *           "label": "值",
+ *           "type": "unknown",
+ *           "description": "设置编辑器的原始值。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
+ *       ],
  *       "returns": "void",
- *       "label": "设置值"
+ *       "label": "设置值",
+ *       "actionCallable": false,
+ *       "description": "更新编辑器的值。",
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "getValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "unknown",
- *       "label": "获取值"
+ *       "label": "获取值",
+ *       "actionCallable": false,
+ *       "description": "读取编辑器当前值。",
+ *       "labelEn": "Read value"
  *     },
  *     {
  *       "name": "clear",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "void",
- *       "label": "清空"
+ *       "label": "清空",
+ *       "actionCallable": false,
+ *       "description": "清空当前值并更新组件。",
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "validate",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "{ valid: boolean; message?: string }",
- *       "label": "校验"
+ *       "label": "校验",
+ *       "actionCallable": false,
+ *       "description": "检查当前配置并返回校验结果。",
+ *       "labelEn": "Validate"
  *     }
  *   ],
  *   "dataFields": [
@@ -299,6 +342,7 @@ const props = withDefaults(defineProps<{
   variables?: VariableOption[];
   blockDataSources?: BlockDataSource[];
   pageVariableSources?: PageVariableSource[];
+  getAvailableActionBlocks?: import("@/editors/editorToolDefinition").EditorToolComponentProps["getAvailableActionBlocks"];
   getAvailableBlockDataSources?: GetAvailableBlockDataSources;
   getAvailablePageVariableSources?: GetAvailablePageVariableSources;
   currentBlockId?: string;

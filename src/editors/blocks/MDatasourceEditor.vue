@@ -64,6 +64,7 @@ export type { SchemaSelectionField } from 'mokelay-components/datasource';
 export interface MDatasourceEditorProps {
   edit: boolean;
   currentBlockId?: string;
+  getAvailableActionBlocks?: import("@/editors/editorToolDefinition").EditorToolComponentProps["getAvailableActionBlocks"];
   getAvailableBlockDataSources?: import('mokelay-components/runtime').GetAvailableBlockDataSources;
   getAvailablePageVariableSources?: import('mokelay-components/runtime').GetAvailablePageVariableSources;
   value?: MDatasourceApiObject;
@@ -174,10 +175,13 @@ function normalizeApiDatasource(value: unknown): MDatasourceApiObject {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-editor/src/editors/blocks/MDatasourceEditor.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": false,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     }
  *   ],
  *   "dataFields": [],
@@ -225,6 +229,7 @@ export const mDatasourceEditorTool = defineEditorTool<MDatasourceEditorProps>({
   normalizeProps: (props) => ({
     edit: props.edit ?? false,
     currentBlockId: props.currentBlockId,
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     value: normalizeApiDatasource(props.value),

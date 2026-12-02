@@ -99,6 +99,7 @@ test('edits the nested field event and trigger action without moving them to ite
   const events = await openToolEventsPanel(page, 'editor-tool-MSelectField');
   await expect(events.getByTestId('tool-event-input-0-event')).toHaveValue('change');
   await events.getByTestId('tool-event-actions-0').getByTestId('m-action-editor-open').click();
+  await page.getByTestId('m-action-inputs-json-toggle').click();
   const inputs = page.getByTestId('m-action-inputs');
   await inputs.fill(JSON.stringify({ dataType: 'string', value: { template: '{{event.value}}' } }));
   await inputs.blur();
@@ -118,8 +119,9 @@ test('edits the nested field event and trigger action without moving them to ite
   await expect(page.getByTestId('m-action-event-block')).toHaveValue('expense-show_help');
   await expect(page.getByTestId('m-action-event-name')).toHaveValue('change');
   const payload = { value: { template: '{{actions.restore_fields.outputs.returnData.values.show_help}}' } };
-  await page.getByTestId('m-action-event-payload').fill(JSON.stringify(payload));
-  await page.getByTestId('m-action-event-payload').blur();
+  const payloadField = page.locator('[data-value-path="inputs/payload"] > details');
+  await payloadField.locator('summary').first().click();
+  await payloadField.getByTestId('action-value-json').first().fill(JSON.stringify(payload));
   await page.getByTestId('m-action-editor-close').click();
   await formEvents.getByTestId('tool-events-close').click();
   await page.getByTestId('save-button').click();

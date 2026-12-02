@@ -33,7 +33,7 @@ import {
   type MFormProps
 } from 'mokelay-components/blocks';
 import type { BlockEventsDialogController } from '@/editors/blockEventsDialog';
-import type { EditorToolPropertyField, ResolvedEditorToolDefinition } from '@/editors/editorToolDefinition';
+import type { EditorToolComponentProps, EditorToolPropertyField, ResolvedEditorToolDefinition } from '@/editors/editorToolDefinition';
 import { loadEditorComponentDefinition } from '@/editors/editorComponentRuntimeRegistry';
 import { getEditorJsI18nMessages, i18n, useI18n } from '@/i18n';
 import { cloneBlockEvents, normalizeBlockEvents, type BlockEvent } from 'mokelay-components/blocks';
@@ -61,7 +61,7 @@ const blockEventsIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="n
 
 const formItemToolClassCache = new Map<string, FormItemToolClass>();
 
-const props = withDefaults(defineProps<MFormProps & {
+const props = withDefaults(defineProps<MFormProps & Partial<EditorToolComponentProps> & {
   pageEditor?: PageEditorBridge;
   onChange?: (payload: MFormProps) => void;
   onToolChange?: (payload: MFormProps) => void;
@@ -164,6 +164,7 @@ function createFormItemTool(
     private toolbarAlignTimer: number | null = null;
     private readonly blockApi?: FormItemToolOptions['block'];
     private readonly pageEditor?: PageEditorBridge;
+    private readonly actionContext?: Partial<EditorToolComponentProps>;
     private readonly getFormItems?: () => MFormItemData[];
     private readonly handleToolbarPointer = () => {
       this.scheduleToolbarAlignment();
@@ -172,6 +173,7 @@ function createFormItemTool(
     constructor({ data, config, block }: FormItemToolOptions) {
       this.blockApi = block;
       this.pageEditor = config?.pageEditor as PageEditorBridge | undefined;
+      this.actionContext = config?.actionContext as Partial<EditorToolComponentProps> | undefined;
       this.getFormItems = config?.getFormItems;
       const edit = typeof config?.edit === 'boolean' ? config.edit : true;
       const existingEditor = normalizeSelectorBlock(data?.editor);
@@ -266,6 +268,7 @@ function createFormItemTool(
       this.unmountVueApp();
       this.vueApp = createApp({
         render: () => h(MFormItemEditor, {
+          ...this.actionContext,
           ...this.state,
           edit: true,
           onToolChange: updateState,
@@ -361,7 +364,8 @@ function createFormItemTool(
           this.events = cloneBlockEvents(events);
           this.blockApi?.dispatchChange();
         },
-        pageEditor: this.pageEditor
+        pageEditor: this.pageEditor,
+        actionContext: this.actionContext
       });
       this.eventsDialog.mount();
       return this.eventsDialog;
@@ -545,7 +549,8 @@ async function createFormItemEditorTools(pageEditor?: PageEditorBridge) {
         config: {
           edit: true,
           getFormItems: () => getItemsFromOutput(editorDataCache),
-          pageEditor
+          pageEditor,
+          actionContext: props
         }
       }
     ]];

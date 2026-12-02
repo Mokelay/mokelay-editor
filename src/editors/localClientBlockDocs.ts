@@ -1,3 +1,4 @@
+import { validateClientBlockMethods, methodEditorNames } from '@/utils/clientBlockMethods.mjs';
 import type { ClientBlockDoc } from '@/utils/clientBlockDocs';
 
 const localDocSources = import.meta.glob(
@@ -46,6 +47,9 @@ function parseClientBlockDocs(source: string, sourceFile: string): ClientBlockDo
 
 const localClientBlockDocs = Object.entries(localDocSources)
   .flatMap(([sourceFile, source]) => parseClientBlockDocs(source, sourceFile));
+
+const registeredEditors = [...methodEditorNames, ...localClientBlockDocs.map(doc => doc.blockType || doc.block_type || '')];
+for (const doc of localClientBlockDocs) validateClientBlockMethods(doc.methods, doc.blockType || doc.block_type || '', registeredEditors);
 
 export function getLocalClientBlockDocs(): ClientBlockDoc[] {
   return localClientBlockDocs.map((doc) => ({ ...doc }));

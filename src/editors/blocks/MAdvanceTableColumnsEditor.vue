@@ -19,6 +19,7 @@ export function normalizeMAdvanceTableColumnsEditorProps(
   return {
     edit: props.edit ?? false,
     currentBlockId: props.currentBlockId,
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     previewRuntime: props.previewRuntime,

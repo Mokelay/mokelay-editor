@@ -41,7 +41,9 @@ import {
  *       "source": "submodule/mokelay-components/src/blocks/MTabs.vue",
  *       "declaredInProps": true,
  *       "configurable": true,
- *       "localizablePaths": ["[].name"],
+ *       "localizablePaths": [
+ *         "[].name"
+ *       ],
  *       "label": "页签配置",
  *       "type": "component",
  *       "component": "MTabsConfigEditor"
@@ -71,19 +73,39 @@ import {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MTabs.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "setActiviTabId",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "activeTabId",
+ *           "label": "目标页签",
+ *           "type": "string",
+ *           "description": "要激活的页签 ID；保留原方法名和 tabId/id 参数兼容。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Target tab",
+ *           "descriptionEn": "ID of the tab to activate; legacy tabId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MTabs.vue",
- *       "label": "设置激活页签"
+ *       "label": "设置激活页签",
+ *       "actionCallable": true,
+ *       "description": "激活指定页签并同步运行时数据。",
+ *       "labelEn": "Activate tab"
  *     }
  *   ],
  *   "dataFields": [

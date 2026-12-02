@@ -201,58 +201,219 @@ import { getContentEditingLocale, getContentLocaleConfig } from '@/composables/u
  *       "name": "getData",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "setValues",
  *       "exposed": true,
  *       "async": true,
- *       "params": "{ values?: Record<string, unknown>, emitChange?: boolean }",
+ *       "params": [
+ *         {
+ *           "name": "values",
+ *           "label": "字段赋值",
+ *           "type": "Record<string, unknown>",
+ *           "description": "按目标表单字段设置值；也可引用整个对象。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionFormValuesEditor",
+ *             "data": {
+ *               "mode": "values"
+ *             }
+ *           },
+ *           "labelEn": "Field assignments",
+ *           "descriptionEn": "Assign target form fields individually or reference an entire object."
+ *         },
+ *         {
+ *           "name": "emitChange",
+ *           "label": "触发值变更事件",
+ *           "type": "boolean",
+ *           "description": "默认静默回填；开启后触发字段 change 事件。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "defaultValue": false,
+ *           "labelEn": "Emit change event",
+ *           "descriptionEn": "By default, field assignments are silent. Enable to emit change events."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
  *       "label": "设置表单值",
- *       "description": "默认静默回填；emitChange=true 时触发字段值 change。"
+ *       "description": "合并指定字段的值；未指定字段保持不变，默认不触发 change。",
+ *       "actionCallable": true,
+ *       "labelEn": "Set form values",
+ *       "descriptionEn": "Merge the supplied field values, preserving all other fields. Does not emit change by default."
  *     },
  *     {
  *       "name": "reset",
  *       "exposed": true,
  *       "async": true,
- *       "params": "{ values?: Record<string, unknown>, emitChange?: boolean }",
+ *       "params": [
+ *         {
+ *           "name": "values",
+ *           "label": "字段赋值",
+ *           "type": "Record<string, unknown>",
+ *           "description": "按目标表单字段设置值；也可引用整个对象。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionFormValuesEditor",
+ *             "data": {
+ *               "mode": "values"
+ *             }
+ *           },
+ *           "labelEn": "Field assignments",
+ *           "descriptionEn": "Assign target form fields individually or reference an entire object."
+ *         },
+ *         {
+ *           "name": "emitChange",
+ *           "label": "触发值变更事件",
+ *           "type": "boolean",
+ *           "description": "默认静默回填；开启后触发字段 change 事件。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "defaultValue": false,
+ *           "labelEn": "Emit change event",
+ *           "descriptionEn": "By default, field assignments are silent. Enable to emit change events."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
  *       "label": "重置",
- *       "description": "默认静默回填；emitChange=true 时触发字段值 change。"
+ *       "description": "重置到指定值，未指定 values 时恢复默认及初始值，并触发 reset。",
+ *       "actionCallable": true,
+ *       "labelEn": "Reset form",
+ *       "descriptionEn": "Reset to the supplied values or the initial defaults, and emit reset."
  *     },
  *     {
  *       "name": "submit",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
- *       "label": "提交"
+ *       "label": "提交",
+ *       "actionCallable": true,
+ *       "description": "校验当前表单并触发 submit，返回 values、valid 和 errors；不自动发送请求。",
+ *       "labelEn": "Submit form",
+ *       "descriptionEn": "Validate and emit submit, returning values, valid and errors. Does not send a request."
  *     },
  *     {
  *       "name": "setFieldOptions",
  *       "label": "设置字段选项",
- *       "params": "{ options: Record<string, unknown[]> }",
+ *       "params": [
+ *         {
+ *           "name": "options",
+ *           "label": "字段选项",
+ *           "type": "Record<string, unknown[]>",
+ *           "description": "按目标表单字段替换选择项。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionFormValuesEditor",
+ *             "data": {
+ *               "mode": "options"
+ *             }
+ *           },
+ *           "labelEn": "Field options",
+ *           "descriptionEn": "Replace option lists by target form field."
+ *         }
+ *       ],
  *       "returns": "object",
  *       "async": false,
  *       "exposed": true,
- *       "source": "submodule/mokelay-components/src/blocks/MForm.vue"
+ *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
+ *       "actionCallable": true,
+ *       "description": "更新指定字段的可选项，保留其他字段选项。",
+ *       "labelEn": "Set field options",
+ *       "descriptionEn": "Replace options for the specified fields and preserve other options."
  *     },
  *     {
  *       "name": "setStatus",
  *       "label": "设置表单状态",
- *       "params": "{ disabled?: boolean, loading?: boolean, showHints?: boolean, errors?: Array<{ field?: string, message: string }> }",
+ *       "params": [
+ *         {
+ *           "name": "disabled",
+ *           "label": "禁用表单",
+ *           "type": "boolean",
+ *           "description": "是否禁用表单交互。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Disabled",
+ *           "descriptionEn": "Whether interaction is disabled."
+ *         },
+ *         {
+ *           "name": "loading",
+ *           "label": "加载中",
+ *           "type": "boolean",
+ *           "description": "是否显示加载状态。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Loading",
+ *           "descriptionEn": "Whether the button or form is loading."
+ *         },
+ *         {
+ *           "name": "showHints",
+ *           "label": "显示提示",
+ *           "type": "boolean",
+ *           "description": "控制字段 rules.hint 的显隐；不改变字段值。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Show hints",
+ *           "descriptionEn": "Show or hide field hints without changing values."
+ *         },
+ *         {
+ *           "name": "errors",
+ *           "label": "字段错误",
+ *           "type": "object[]",
+ *           "description": "设置校验错误；空数组清除错误。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "items": {
+ *             "type": "object",
+ *             "properties": {
+ *               "field": {
+ *                 "type": "string"
+ *               },
+ *               "message": {
+ *                 "type": "string"
+ *               }
+ *             },
+ *             "additionalProperties": false
+ *           },
+ *           "labelEn": "Field errors",
+ *           "descriptionEn": "Set field validation errors; an empty array clears them."
+ *         }
+ *       ],
  *       "description": "showHints 控制字段 rules.hint 的显隐，不改变值、不触发 change，也不影响常驻说明。",
  *       "returns": "object",
  *       "async": false,
  *       "exposed": true,
- *       "source": "submodule/mokelay-components/src/blocks/MForm.vue"
+ *       "source": "submodule/mokelay-components/src/blocks/MForm.vue",
+ *       "actionCallable": true,
+ *       "labelEn": "Set form status",
+ *       "descriptionEn": "Update disabled, loading, hints and validation errors without changing values."
  *     }
  *   ],
  *   "dataFields": [

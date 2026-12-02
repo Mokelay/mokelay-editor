@@ -161,6 +161,7 @@ export function normalizeMTabsConfigEditorProps(
   return {
     edit: props.edit ?? false,
     currentBlockId: props.currentBlockId,
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     previewRuntime: props.previewRuntime,
@@ -260,37 +261,74 @@ export function normalizeMTabsConfigEditorProps(
  *       "name": "setValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "value: MTabsConfigEditorData",
+ *       "params": [
+ *         {
+ *           "name": "value",
+ *           "label": "页签配置",
+ *           "type": "object",
+ *           "description": "设置页签配置对象。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
+ *       ],
  *       "returns": "void",
  *       "source": "submodule/mokelay-editor/src/editors/blocks/MTabsConfigEditor.vue",
- *       "label": "设置值"
+ *       "label": "设置值",
+ *       "actionCallable": false,
+ *       "description": "更新编辑器的值。",
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "getValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "-",
+ *       "params": [],
  *       "returns": "MTabsConfigEditorData",
  *       "source": "submodule/mokelay-editor/src/editors/blocks/MTabsConfigEditor.vue",
- *       "label": "获取值"
+ *       "label": "获取值",
+ *       "actionCallable": false,
+ *       "description": "读取编辑器当前值。",
+ *       "labelEn": "Read value"
  *     },
  *     {
  *       "name": "clear",
  *       "exposed": true,
  *       "async": false,
- *       "params": "-",
+ *       "params": [],
  *       "returns": "void",
  *       "source": "submodule/mokelay-editor/src/editors/blocks/MTabsConfigEditor.vue",
- *       "label": "清空"
+ *       "label": "清空",
+ *       "actionCallable": false,
+ *       "description": "清空当前值并更新组件。",
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "validate",
  *       "exposed": true,
  *       "async": false,
- *       "params": "-",
+ *       "params": [],
  *       "returns": "MTabsConfigEditorValidateResult",
  *       "source": "submodule/mokelay-editor/src/editors/blocks/MTabsConfigEditor.vue",
- *       "label": "校验"
+ *       "label": "校验",
+ *       "actionCallable": false,
+ *       "description": "检查当前配置并返回校验结果。",
+ *       "labelEn": "Validate"
+ *     },
+ *     {
+ *       "name": "refresh",
+ *       "label": "刷新页面列表",
+ *       "description": "重新加载可供页签引用的页面列表；仅编辑器使用。",
+ *       "params": [],
+ *       "returns": "Promise<void>",
+ *       "exposed": true,
+ *       "actionCallable": false,
+ *       "async": true,
+ *       "labelEn": "Refresh"
  *     }
  *   ],
  *   "dataFields": [],

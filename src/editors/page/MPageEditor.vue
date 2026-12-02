@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { collectActionBlocks } from '@/actions/blocks';
 import type EditorJS from '@editorjs/editorjs';
 import type { OutputData, ToolSettings } from '@editorjs/editorjs';
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -9,6 +10,7 @@ import { createEditorTools } from '@/editors/EditorToolFactory';
 import { createLocalizedParagraphToolSettings } from '@/editors/localizedParagraphTool';
 import { useContentLocalization } from '@/composables/useContentLocalization';
 import { getEditorComponentDefinition } from '@/editors/editorComponentRuntimeRegistry';
+import type { EditorToolComponentProps } from '@/editors/editorToolDefinition';
 import type { PageEditorBridge } from '@/editors/pageEditor';
 import {
   finalizeEditorBlocksWithEvents,
@@ -31,7 +33,7 @@ import {
   PageReferenceAncestryKey
 } from 'mokelay-components/pages';
 
-export interface MPageEditorProps {
+export interface MPageEditorProps extends Partial<EditorToolComponentProps> {
   edit?: boolean;
   value?: OutputData['blocks'];
   pageId?: string;
@@ -88,21 +90,35 @@ function inferBlockDataFields(data: Record<string, unknown>): BlockDataField[] {
     .map(([key, value]) => ({ label: key, variable: key, dataType: inferDataType(value) }));
 }
 
+function getAvailableActionBlocks() {
+  // Local snapshots win so an open nested editor sees its latest field schema.
+  const blocks = new Map((props.getAvailableActionBlocks?.() ?? []).map(block => [block.blockId, block]));
+  collectActionBlocks(editorDataCache.blocks).forEach(block => blocks.set(block.blockId, block));
+  return [...blocks.values()];
+}
+
 function getAvailableBlockDataSources(excludeBlockId?: string): BlockDataSource[] {
-  return editorDataCache.blocks.flatMap((block): BlockDataSource[] => {
-    if (!block.id || block.id === excludeBlockId) return [];
-    const definition = getEditorComponentDefinition(block.type);
-    const data = typeof block.data === 'object' && block.data !== null
-      ? block.data as Record<string, unknown>
-      : {};
-    const fields = definition?.getDataFields?.({ data, blockId: block.id }) ?? inferBlockDataFields(data);
-    return [{
-      blockId: block.id,
-      blockType: block.type,
-      blockLabel: `${block.type} / ${block.id}`,
-      fields
-    }];
-  });
+  const sources = new Map<string, BlockDataSource>((props.getAvailableBlockDataSources?.(excludeBlockId) ?? []).map(block => [block.blockId, block]));
+  const visit = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    if (Array.isArray(value)) { value.forEach(visit); return; }
+    const block = value as Record<string, unknown>;
+    const definition = typeof block.type === 'string' ? getEditorComponentDefinition(block.type) : undefined;
+    if (typeof block.id === 'string' && block.id !== excludeBlockId && definition && !sources.has(block.id)) {
+      const data = block.data && typeof block.data === 'object' && !Array.isArray(block.data)
+        ? block.data as Record<string, unknown> : {};
+      sources.set(block.id, {
+        blockId: block.id, blockType: block.type as string, blockLabel: `${block.type} / ${block.id}`,
+        fields: definition.getDataFields?.({ data, blockId: block.id }) ?? inferBlockDataFields(data)
+      });
+    }
+    Object.entries(block).forEach(([key, child]) => {
+      // Action inputs and request values may contain arbitrary objects, not page blocks.
+      if (!['events', 'inputs', 'values', 'defaultValues', 'datasource'].includes(key)) visit(child);
+    });
+  };
+  visit(editorDataCache.blocks);
+  return [...sources.values()];
 }
 
 function getAvailablePageVariableSources(): PageVariableSource[] {
@@ -257,6 +273,7 @@ async function mountEditor() {
   const columnTools: Record<string, ToolSettings> = {
     ...(createEditorTools({
       edit: true,
+      getAvailableActionBlocks,
       getAvailableBlockDataSources,
       getAvailablePageVariableSources,
       previewRuntime,

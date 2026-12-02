@@ -253,7 +253,8 @@ async function mountEditor() {
   if (!props.edit || !holder?.isConnected || editor) return;
   editorDataCache = buildOutput(selectedBlock.value);
   const tools = createEditorTools(
-    { edit: true },
+    { edit: true, getAvailableActionBlocks: props.getAvailableActionBlocks, getAvailableBlockDataSources: props.getAvailableBlockDataSources,
+      getAvailablePageVariableSources: props.getAvailablePageVariableSources, pageEditor: props.pageEditor },
     { exclude: getExcludedToolNames(), docs: clientBlockDocsCache }
   ) as Record<string, ToolSettings>;
 

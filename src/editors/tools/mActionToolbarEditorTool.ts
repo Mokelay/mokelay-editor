@@ -138,73 +138,221 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "name": "trigger",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "触发动作"
+ *       "label": "触发动作",
+ *       "actionCallable": true,
+ *       "description": "执行指定按钮的点击动作。",
+ *       "labelEn": "Trigger button"
  *     },
  *     {
  *       "name": "enable",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "启用"
+ *       "label": "启用",
+ *       "actionCallable": true,
+ *       "description": "启用指定按钮。",
+ *       "labelEn": "Enable button"
  *     },
  *     {
  *       "name": "disable",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "禁用"
+ *       "label": "禁用",
+ *       "actionCallable": true,
+ *       "description": "禁用指定按钮。",
+ *       "labelEn": "Disable button"
  *     },
  *     {
  *       "name": "setLoading",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         },
+ *         {
+ *           "name": "loading",
+ *           "label": "加载中",
+ *           "type": "boolean",
+ *           "description": "是否显示按钮加载状态。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Loading",
+ *           "descriptionEn": "Whether the button or form is loading."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "设置加载状态"
+ *       "label": "设置加载状态",
+ *       "actionCallable": true,
+ *       "description": "设置指定按钮的加载状态。",
+ *       "labelEn": "Set loading state"
  *     },
  *     {
  *       "name": "setDisabled",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         },
+ *         {
+ *           "name": "disabled",
+ *           "label": "禁用",
+ *           "type": "boolean",
+ *           "description": "是否禁用该按钮。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Disabled",
+ *           "descriptionEn": "Whether interaction is disabled."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "设置禁用状态"
+ *       "label": "设置禁用状态",
+ *       "actionCallable": true,
+ *       "description": "设置指定按钮的禁用状态。",
+ *       "labelEn": "Set disabled state"
  *     },
  *     {
  *       "name": "getButton",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "获取按钮"
+ *       "label": "获取按钮",
+ *       "actionCallable": true,
+ *       "description": "读取指定按钮的配置。",
+ *       "labelEn": "Read button"
  *     },
  *     {
  *       "name": "getAction",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "buttonId",
+ *           "label": "按钮",
+ *           "type": "string",
+ *           "description": "工具栏按钮的 ID；兼容历史 actionId 和 id。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Button",
+ *           "descriptionEn": "ID of the toolbar button. Legacy actionId and id remain supported."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "获取动作"
+ *       "label": "获取动作",
+ *       "actionCallable": true,
+ *       "description": "getButton 的历史别名，读取指定按钮配置。",
+ *       "labelEn": "Read button (legacy)"
  *     },
  *     {
  *       "name": "refreshVisibility",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MActionToolbar.vue",
- *       "label": "刷新可见性"
+ *       "label": "刷新可见性",
+ *       "actionCallable": true,
+ *       "description": "重新计算工具栏按钮的显示条件。",
+ *       "labelEn": "Refresh visibility"
  *     }
  *   ],
  *   "dataFields": [],

@@ -111,19 +111,25 @@ import { defineEditorTool } from "@/editors/editorToolDefinition";
  *       "name": "focus",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MTextareaField.vue",
- *       "label": "聚焦"
+ *       "label": "聚焦",
+ *       "actionCallable": true,
+ *       "description": "将输入焦点移到此字段。",
+ *       "labelEn": "Focus field"
  *     },
  *     {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MTextareaField.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     }
  *   ],
  *   "dataFields": [

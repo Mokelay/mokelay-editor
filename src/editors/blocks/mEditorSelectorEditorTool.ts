@@ -1,4 +1,4 @@
-import { defineEditorTool } from '@/editors/editorToolDefinition';
+import { defineEditorTool, type EditorToolComponentProps } from '@/editors/editorToolDefinition';
 import {
   finalizeEditorBlocksWithEvents,
   normalizeSelectorBlock,
@@ -8,7 +8,7 @@ import {
 export { cloneSelectorBlock, normalizeSelectorBlock } from 'mokelay-components/blocks';
 export type { StoredBlock } from 'mokelay-components/blocks';
 
-export interface MEditorSelectorProps {
+export interface MEditorSelectorProps extends EditorToolComponentProps {
   edit: boolean;
   value?: StoredBlock;
   excludeToolNames?: string[];

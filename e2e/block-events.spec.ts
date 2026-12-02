@@ -769,6 +769,7 @@ async function addCallBlockMethodAction(
   await uuidInput.fill(action.uuid);
   await uuidInput.blur();
 
+  await page.getByTestId('m-action-inputs-json-toggle').click();
   const inputs = page.getByTestId('m-action-inputs');
   await inputs.fill(JSON.stringify({
     blockId: action.blockId,
@@ -789,6 +790,7 @@ async function editFirstActionInputs(
   await eventsDialog.getByTestId(`tool-event-actions-${eventIndex}`).getByTestId('m-action-editor-open').click();
   await expect(page.getByTestId('m-action-editor-dialog')).toBeVisible();
 
+  await page.getByTestId('m-action-inputs-json-toggle').click();
   const inputs = page.getByTestId('m-action-inputs');
   await inputs.fill(JSON.stringify(inputsValue, null, 2));
   await inputs.blur();

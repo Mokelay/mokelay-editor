@@ -151,6 +151,7 @@ export function normalizeMChartDataEditorProps(props: Partial<MChartDataEditorPr
   return {
     edit: props.edit ?? false,
     currentBlockId: typeof props.currentBlockId === 'string' ? props.currentBlockId : undefined,
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     value: {
@@ -196,16 +197,40 @@ export function normalizeMChartDataEditorProps(props: Partial<MChartDataEditorPr
  *   },
  *   "defaultData": {
  *     "xAxis": [
- *       { "zh": "周一", "en": "Mon" },
- *       { "zh": "周二", "en": "Tue" },
- *       { "zh": "周三", "en": "Wed" },
- *       { "zh": "周四", "en": "Thu" },
- *       { "zh": "周五", "en": "Fri" }
+ *       {
+ *         "zh": "周一",
+ *         "en": "Mon"
+ *       },
+ *       {
+ *         "zh": "周二",
+ *         "en": "Tue"
+ *       },
+ *       {
+ *         "zh": "周三",
+ *         "en": "Wed"
+ *       },
+ *       {
+ *         "zh": "周四",
+ *         "en": "Thu"
+ *       },
+ *       {
+ *         "zh": "周五",
+ *         "en": "Fri"
+ *       }
  *     ],
  *     "series": [
  *       {
- *         "name": { "zh": "数据", "en": "Data" },
- *         "data": [120, 200, 150, 80, 70]
+ *         "name": {
+ *           "zh": "数据",
+ *           "en": "Data"
+ *         },
+ *         "data": [
+ *           120,
+ *           200,
+ *           150,
+ *           80,
+ *           70
+ *         ]
  *       }
  *     ],
  *     "chartType": "line",
@@ -240,9 +265,27 @@ export function normalizeMChartDataEditorProps(props: Partial<MChartDataEditorPr
  *       "label": "预览图表类型",
  *       "type": "select",
  *       "options": [
- *         { "value": "line", "label": { "zh": "折线图", "en": "Line chart" } },
- *         { "value": "bar", "label": { "zh": "柱状图", "en": "Bar chart" } },
- *         { "value": "pie", "label": { "zh": "饼图", "en": "Pie chart" } }
+ *         {
+ *           "value": "line",
+ *           "label": {
+ *             "zh": "折线图",
+ *             "en": "Line chart"
+ *           }
+ *         },
+ *         {
+ *           "value": "bar",
+ *           "label": {
+ *             "zh": "柱状图",
+ *             "en": "Bar chart"
+ *           }
+ *         },
+ *         {
+ *           "value": "pie",
+ *           "label": {
+ *             "zh": "饼图",
+ *             "en": "Pie chart"
+ *           }
+ *         }
  *       ]
  *     },
  *     {
@@ -279,33 +322,59 @@ export function normalizeMChartDataEditorProps(props: Partial<MChartDataEditorPr
  *       "name": "setValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "value: unknown",
+ *       "params": [
+ *         {
+ *           "name": "value",
+ *           "label": "图表数据",
+ *           "type": "unknown",
+ *           "description": "设置图表数据配置。",
+ *           "optional": false,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Value",
+ *           "descriptionEn": "The value to write or return."
+ *         }
+ *       ],
  *       "returns": "void",
- *       "label": "设置图表数据"
+ *       "label": "设置图表数据",
+ *       "actionCallable": false,
+ *       "description": "更新编辑器的值。",
+ *       "labelEn": "Set value"
  *     },
  *     {
  *       "name": "getValue",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "MChartDataEditorData",
- *       "label": "获取图表数据"
+ *       "label": "获取图表数据",
+ *       "actionCallable": false,
+ *       "description": "读取编辑器当前值。",
+ *       "labelEn": "Read value"
  *     },
  *     {
  *       "name": "clear",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "void",
- *       "label": "恢复默认数据"
+ *       "label": "恢复默认数据",
+ *       "actionCallable": false,
+ *       "description": "清空当前值并更新组件。",
+ *       "labelEn": "Clear"
  *     },
  *     {
  *       "name": "validate",
  *       "exposed": true,
  *       "async": false,
- *       "params": "none",
+ *       "params": [],
  *       "returns": "{ valid: boolean; message?: string }",
- *       "label": "校验"
+ *       "label": "校验",
+ *       "actionCallable": false,
+ *       "description": "检查当前配置并返回校验结果。",
+ *       "labelEn": "Validate"
  *     }
  *   ],
  *   "dataFields": [
@@ -334,9 +403,20 @@ export function normalizeMChartDataEditorProps(props: Partial<MChartDataEditorPr
  *       "id": "MChartDataEditor-example",
  *       "type": "MChartDataEditor",
  *       "data": {
- *         "xAxis": ["周一", "周二", "周三"],
+ *         "xAxis": [
+ *           "周一",
+ *           "周二",
+ *           "周三"
+ *         ],
  *         "series": [
- *           { "name": "数据", "data": [120, 200, 150] }
+ *           {
+ *             "name": "数据",
+ *             "data": [
+ *               120,
+ *               200,
+ *               150
+ *             ]
+ *           }
  *         ],
  *         "chartType": "line",
  *         "readonly": false

@@ -125,64 +125,99 @@ import {
  *       "name": "getData",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "获取数据"
+ *       "label": "获取数据",
+ *       "actionCallable": true,
+ *       "description": "读取当前组件的数据快照，供后续动作引用。",
+ *       "labelEn": "Read data"
  *     },
  *     {
  *       "name": "refresh",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "刷新"
+ *       "label": "刷新",
+ *       "actionCallable": true,
+ *       "description": "使用当前查询条件重新加载表格。",
+ *       "labelEn": "Refresh"
  *     },
  *     {
  *       "name": "search",
  *       "exposed": true,
  *       "async": true,
- *       "params": "not declared in defineExpose object",
+ *       "params": [
+ *         {
+ *           "name": "searchObject",
+ *           "label": "查询条件",
+ *           "type": "Record<string, unknown>",
+ *           "description": "提交的查询字段和值，查询后返回第一页；兼容原有 args 查询对象。",
+ *           "optional": true,
+ *           "editor": {
+ *             "type": "MActionValueEditor",
+ *             "data": {}
+ *           },
+ *           "labelEn": "Search criteria",
+ *           "descriptionEn": "Query fields and values; resets pagination to the first page."
+ *         }
+ *       ],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "搜索"
+ *       "label": "搜索",
+ *       "actionCallable": true,
+ *       "description": "更新查询条件，回到第一页并加载数据。",
+ *       "labelEn": "Search"
  *     },
  *     {
  *       "name": "getSelectedRows",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "获取选中行"
+ *       "label": "获取选中行",
+ *       "actionCallable": true,
+ *       "description": "返回当前选中的行记录。",
+ *       "labelEn": "Read selected rows"
  *     },
  *     {
  *       "name": "getSelectedValues",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "获取选中值"
+ *       "label": "获取选中值",
+ *       "actionCallable": true,
+ *       "description": "返回当前选中行的标识值。",
+ *       "labelEn": "Read selected values"
  *     },
  *     {
  *       "name": "clearSelection",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "清空选择"
+ *       "label": "清空选择",
+ *       "actionCallable": true,
+ *       "description": "清空表格选中项。",
+ *       "labelEn": "Clear selection"
  *     },
  *     {
  *       "name": "getSelectionState",
  *       "exposed": true,
  *       "async": false,
- *       "params": "not declared in defineExpose object",
+ *       "params": [],
  *       "returns": "unknown",
  *       "source": "submodule/mokelay-components/src/blocks/MAdvanceTable.vue",
- *       "label": "获取选择状态"
+ *       "label": "获取选择状态",
+ *       "actionCallable": true,
+ *       "description": "读取选择状态及选中行信息。",
+ *       "labelEn": "Read selection state"
  *     }
  *   ],
  *   "dataFields": [

@@ -1,4 +1,4 @@
-import { createApp, type App } from 'vue';
+import { createApp, reactive, type App } from 'vue';
 import { i18n } from '@/i18n';
 import {
   cloneBlockEvents,
@@ -8,6 +8,7 @@ import {
 } from 'mokelay-components/blocks';
 import type { PageEditorBridge } from '@/editors/pageEditor';
 import { getClientBlockEvents, type ClientBlockEventDefinition } from '@/utils/clientBlockDocs';
+import type { EditorToolComponentProps } from '@/editors/editorToolDefinition';
 
 type BlockEventsDialogOptions = {
   owner: HTMLElement;
@@ -16,6 +17,7 @@ type BlockEventsDialogOptions = {
   getEvents: () => BlockEvent[];
   setEvents: (events: BlockEvent[]) => void;
   pageEditor?: PageEditorBridge;
+  actionContext?: Partial<EditorToolComponentProps>;
 };
 
 export const blockEventsIcon = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 5h4v4H5V5Zm10 0h4v4h-4V5ZM5 15h4v4H5v-4Zm10.5-.5 3.5 3.5m0-3.5-3.5 3.5M9 7h6M7 9v6M17 9v5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -122,7 +124,7 @@ export class BlockEventsDialogController {
 
     this.expandedPolicies.clear();
     this.eventDefinitions = getClientBlockEvents(this.options.eventBlockType ?? this.options.toolName);
-    this.draftEvents = cloneBlockEvents(this.options.getEvents());
+    this.draftEvents = reactive(cloneBlockEvents(this.options.getEvents()));
     this.render();
 
     if (!this.dialog.open) {
@@ -241,7 +243,12 @@ export class BlockEventsDialogController {
 
       const chain = container.dataset.eventChain as 'actions' | 'onError' | 'onFinally';
       const app = createApp(MActionEditor, {
+        ...this.options.actionContext,
         edit: true,
+        getActionEventContext: () => {
+          const event = this.draftEvents[index]?.event ?? '';
+          return { ...this.eventDefinitions.find(definition => definition.event === event), event };
+        },
         pageEditor: this.options.pageEditor,
         modelValue: this.draftEvents[index]?.[chain] ?? [],
         'onUpdate:modelValue': (actions: BlockEvent['actions']) => {

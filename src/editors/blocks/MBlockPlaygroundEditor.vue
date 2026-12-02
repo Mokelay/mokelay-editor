@@ -55,6 +55,7 @@ export function normalizeMBlockPlaygroundProps(props: Partial<MBlockPlaygroundPr
   return {
     edit: props.edit ?? false,
     currentBlockId: stringValue(props.currentBlockId),
+    getAvailableActionBlocks: props.getAvailableActionBlocks,
     getAvailableBlockDataSources: props.getAvailableBlockDataSources,
     getAvailablePageVariableSources: props.getAvailablePageVariableSources,
     previewRuntime: props.previewRuntime,
@@ -452,6 +453,7 @@ function getPropertyComponentProps(field: EditorToolPropertyField) {
   return {
     edit: true,
     currentBlockId: `${previewBlockId.value}-${field.key}`,
+    getAvailableActionBlocks: normalizedProps.value.getAvailableActionBlocks,
     getAvailableBlockDataSources: normalizedProps.value.getAvailableBlockDataSources,
     getAvailablePageVariableSources: normalizedProps.value.getAvailablePageVariableSources,
     previewRuntime: normalizedProps.value.previewRuntime,
