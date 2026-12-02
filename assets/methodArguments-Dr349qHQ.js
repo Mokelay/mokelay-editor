@@ -1,0 +1,1 @@
+function s(t){if(!t||typeof t!="object"||Array.isArray(t))return;const r=t,o=r.inputs&&typeof r.inputs=="object"&&!Array.isArray(r.inputs)?r.inputs:void 0,n=Object.prototype.hasOwnProperty.call(r,"args")?r.args:o==null?void 0:o.args;return n&&typeof n=="object"&&!Array.isArray(n)?n:o}function e(t,r){const o=s(t);return o?o[r]:t}export{e as a,s as m};
