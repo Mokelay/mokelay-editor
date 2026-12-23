@@ -83,6 +83,10 @@ export function normalizeApiJson(value: unknown): ApiJson {
   }
 
   const common = {
+    ...(value.schemaVersion !== undefined ? { schemaVersion: value.schemaVersion as 1 | 2 } : {}),
+    ...(isRecord(value.inputSchema) ? { inputSchema: cloneValue(value.inputSchema) } : {}),
+    ...(isRecord(value.resultSchema) ? { resultSchema: cloneValue(value.resultSchema) } : {}),
+    ...(value.module !== undefined ? { module: readString(value.module) } : {}),
     uuid: readString(value.uuid) || `${value.fragment === true ? 'fragment' : 'api'}_${randomToken()}`,
     alias: readString(value.alias) || (value.fragment === true ? '未命名 Fragment' : '未命名 API'),
     blocks: normalizeBlocks(value.blocks)

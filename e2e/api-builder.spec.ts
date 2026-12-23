@@ -1,5 +1,22 @@
 import { expect, test } from '@playwright/test';
-import { readSystemPageAsset, resetEditor, type MockApiBuilderSample } from './helpers/editor';
+
+test.use({ locale: 'zh-CN' });
+import { readSystemPageAsset, resetEditor as resetBaseEditor, type MockApiBuilderSample } from './helpers/editor';
+
+// User API lists moved to the app workbench; retain the editing, source,
+// publication, conflict and response assertions through the real current UI.
+function resetEditor(page: Parameters<typeof resetBaseEditor>[0], options: Parameters<typeof resetBaseEditor>[1] = {}) {
+  return resetBaseEditor(page, { apps: [{id: 1, uuid: 'mokelay', alias: 'Mokelay', description: 'API regression'}],
+    systemPages: [readSystemPageAsset('setting')], ...options });
+}
+async function newWorkbenchApi(page: Parameters<typeof resetBaseEditor>[0], name: string, uuid: string) {
+  await page.goto('/#/app?uuid=mokelay');
+  await page.getByRole('button', { name: '新建 API', exact: true }).click();
+  const dialog = page.getByTestId('action-dialog');
+  await dialog.getByPlaceholder('请输入接口名称').fill(name);
+  await dialog.getByPlaceholder('例如 api_list_customers').fill(uuid);
+  await dialog.getByRole('button', {name: '保存并打开'}).click();
+}
 
 type TestApiBlock = Record<string, unknown> & { uuid: string; nextBlock?: string | null };
 
@@ -113,23 +130,23 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('renders API builder list and creates a blank API draft', async ({ page }) => {
-  await page.goto('/#/apis');
+  await page.goto('/#/app?uuid=mokelay');
 
   await expect(page.getByTestId('app-header')).toHaveCount(0);
-  await expect(page.getByTestId('layout-top-nav')).toContainText('Mokelay Editor');
-  await expect(page.getByTestId('layout-top-nav').locator('a[href="#/apis"]')).toHaveClass(/layout-top-nav__link--active/);
-  await expect(page.getByTestId('api-builder-shell')).toBeVisible();
-  await expect(page.getByText('可视化搭建内部数据 API')).toBeVisible();
+  await expect(page.getByTestId('layout-top-nav')).toContainText('Mokelay');
+  await expect(page.getByTestId('editor-tabs-tab-apis')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('preview-panel')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'APP 详情' })).toBeVisible();
   await expect(page.getByText('从模板创建')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '内置样例' })).toBeVisible();
 
-  await page.getByTestId('api-builder-new').click();
+  await page.getByRole('button', { name: '新建 API', exact: true }).click();
 
-  await expect(page).toHaveURL(/#\/apis$/);
-  await expect(page.getByRole('dialog', { name: '新建 API' })).toBeVisible();
-  await page.getByTestId('api-info-name').fill('空白 API');
-  await page.getByTestId('api-info-uuid').fill('blank_api');
-  await page.getByTestId('api-info-submit').click();
+  await expect(page).toHaveURL(/#\/app\?uuid=mokelay$/);
+  await expect(page.getByTestId('action-dialog')).toBeVisible();
+  await page.getByPlaceholder('请输入接口名称').fill('空白 API');
+  await page.getByPlaceholder('例如 api_list_customers').fill('blank_api');
+  await page.getByRole('button', { name: '保存并打开' }).click();
 
   await expect(page).toHaveURL(/#\/apis\/blank_api/);
   await expect(page.getByText('编排画布')).toBeVisible();
@@ -173,12 +190,12 @@ test('loads API list from the server and opens API details', async ({ page }) =>
     ]
   });
 
-  await page.goto('/#/apis');
+  await page.goto('/#/app?uuid=mokelay');
 
   await expect(page.getByRole('row', { name: /login_users/ })).toBeVisible();
-  await expect(page.getByText('已发布')).toBeVisible();
+  await expect(page.getByRole('row', {name: /login_users/}).getByRole('cell', {name: 'published', exact: true})).toBeVisible();
 
-  await page.getByRole('row', { name: /login_users/ }).getByRole('button', { name: '打开' }).click();
+  await page.getByTestId('open-api-login_users').click();
 
   await expect(page).toHaveURL(/#\/apis\/login_users/);
   await expect(page.getByRole('heading', { name: '按邮箱读取用户' })).toBeVisible();
@@ -238,21 +255,21 @@ test('switches to system APIs and opens them as read-only before copying', async
     ]
   });
 
-  await page.goto('/#/apis');
-  await page.getByTestId('api-source-system').click();
+  await page.goto('/#/setting?section=system-apis');
 
-  await expect(page).toHaveURL(/#\/setting\?section=system-apis&fragment=true$/);
+  await expect(page).toHaveURL(/#\/setting\?section=system-apis$/);
   await expect.poll(() => apiState.apiListRequests.some((requestUrl) => new URL(requestUrl).pathname === '/api/mokelay/list_mokelay_api_jsons')).toBe(true);
   await expect(page.getByTestId('api-builder-new')).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: '状态' })).toHaveCount(0);
+  await expect(page.getByRole('columnheader', { name: '状态' })).toBeVisible();
+  await expect(page.getByRole('row', {name: /zeta_system/}).getByRole('cell', {name: '内置', exact:true})).toBeVisible();
   await expect(page.getByRole('columnheader', { name: '最近编辑' })).toHaveCount(0);
   const systemRow = page.getByRole('row', { name: /zeta_system/ });
   await expect(systemRow).toBeVisible();
   await expect(systemRow.getByRole('button', { name: '删除' })).toHaveCount(0);
 
-  await systemRow.getByRole('button', { name: '打开' }).click();
+  await page.getByTestId('open-system-api-zeta_system').click();
 
-  await expect(page).toHaveURL(/#\/apis\/zeta_system\?source=system$/);
+  await expect(page).toHaveURL(/#\/apis\/zeta_system\?source=system&assetApp=mokelay$/);
   await expect.poll(() => apiState.systemApiReadRequests.some((requestUrl) => new URL(requestUrl).searchParams.get('uuid') === 'zeta_system')).toBe(true);
   await expect(page.getByText('系统内置', { exact: true })).toBeVisible();
   await expect(page.getByText('系统内置接口为只读')).toBeVisible();
@@ -565,7 +582,7 @@ test('isolates user and built-in Fragment references and blocks copying a built-
 test('keeps API detail blocks when the list response finishes after detail refresh', async ({ page }) => {
   await resetEditor(page, {
     apiDelays: {
-      listApis: 150
+      listApis: 1500
     },
     apis: [
       {
@@ -613,7 +630,10 @@ test('keeps API detail blocks when the list response finishes after detail refre
     new URL(response.url()).pathname === '/api/mokelay/list_apis'
   );
 
-  await page.goto('/#/apis/login_users');
+  const listRequest = page.waitForRequest(request => new URL(request.url()).pathname === '/api/mokelay/list_apis');
+  await page.goto('/#/app?uuid=mokelay');
+  await listRequest;
+  await page.evaluate(() => { window.location.hash = '/apis/login_users?appUuid=mokelay'; });
   await expect(page.getByRole('heading', { name: '按邮箱读取用户' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '写入用户 Session' })).toBeVisible();
 
@@ -693,21 +713,21 @@ test('creates an API from a sample, configures response, and dry-runs it', async
     ]
   });
 
-  await page.goto('/#/apis');
+  await page.goto('/#/app?uuid=mokelay');
 
   await expect.poll(() => apiState.apiBuilderSampleRequests.some((requestUrl) => (
     new URL(requestUrl).pathname === '/api/mokelay/list_api_builder_samples'
   ))).toBe(true);
-  await expect(page.getByRole('button', { name: /隐藏样例/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /登录接口/ }).click();
-  await expect(page.getByRole('dialog', { name: '新建 API' })).toBeVisible();
-  await page.getByTestId('api-info-submit').click();
+  await expect(page.getByText('隐藏样例', {exact: true})).toHaveCount(0);
+  await page.getByText('登录接口', {exact: true}).click();
+  await expect(page.getByTestId('action-dialog')).toBeVisible();
+  await page.getByRole('button', {name: '保存并打开'}).click();
   await expect(page).toHaveURL(/#\/apis\/login_users/);
   await expect(page.getByRole('heading', { name: '按邮箱读取用户' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '校验密码' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '写入用户 Session' })).toBeVisible();
 
-  await page.getByRole('button', { name: '响应' }).click();
+  await page.getByRole('button', { name: '响应', exact: true }).click();
   await expect(page.getByText('响应组装')).toBeVisible();
   await expect(page.getByTestId('api-response-terminal-password_false_node')).toBeVisible();
   await expect(page.getByTestId('api-response-terminal-set_user_session')).toBeVisible();
@@ -1069,11 +1089,7 @@ test('migrates terminal responses when the Fragment popup appends and removes a 
 });
 
 test('adds graph blocks and controllers with starter nextBlock JSON', async ({ page }) => {
-  await page.goto('/#/apis');
-  await page.getByTestId('api-builder-new').click();
-  await page.getByTestId('api-info-name').fill('图式 API');
-  await page.getByTestId('api-info-uuid').fill('graph_api');
-  await page.getByTestId('api-info-submit').click();
+  await newWorkbenchApi(page, '图式 API', 'graph_api');
 
   await page.getByRole('button', { name: /读取单条/ }).click();
   let apiJson = JSON.parse(await page.getByTestId('api-builder-json').innerText()) as { blocks: Array<Record<string, unknown>> };
@@ -1228,17 +1244,13 @@ test('adds a real starter when editing legacy ordered block DSL', async ({ page 
     nextBlock: expect.stringMatching(/^page_/)
   });
 
-  await page.getByRole('button', { name: /校验/ }).click();
+  await page.getByRole('button', { name: /^校验(?: \d+)?$/ }).click();
 
   await expect(page.getByText('read_user.nextBlock 缺失。')).toBeVisible();
 });
 
 test('hides manual snapshot controls while keeping save actions available', async ({ page }) => {
-  await page.goto('/#/apis');
-  await page.getByTestId('api-builder-new').click();
-  await page.getByTestId('api-info-name').fill('快照测试 API');
-  await page.getByTestId('api-info-uuid').fill('snapshot_api');
-  await page.getByTestId('api-info-submit').click();
+  await newWorkbenchApi(page, '快照测试 API', 'snapshot_api');
 
   await expect(page.getByRole('button', { name: '编辑基本信息' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '保存快照' })).toHaveCount(0);
@@ -1380,7 +1392,7 @@ test('configures cascadeDelete and dropSchemas with nested variables and dry-run
 
   const processorEditor = page.getByTestId('cascade-collect-0-field-0-processors');
   await processorEditor.fill('[null]');
-  await page.getByRole('button', { name: /校验/ }).click();
+  await page.getByRole('button', { name: /^校验(?: \d+)?$/ }).click();
   await expect(page.getByText('处理规则必须是非空字符串或包含 processor 的对象。')).toBeVisible();
   await page.getByTestId('cascade-relation-1-table').fill('public.enterprise_archive');
   await expect(page.getByText('级联删除 table public.enterprise_archive 重复配置。')).toBeVisible();
@@ -1419,11 +1431,7 @@ test('configures cascadeDelete and dropSchemas with nested variables and dry-run
 test('saves, publishes, and deletes APIs through server endpoints', async ({ page }) => {
   const apiState = await resetEditor(page);
 
-  await page.goto('/#/apis');
-  await page.getByTestId('api-builder-new').click();
-  await page.getByTestId('api-info-name').fill('服务端保存 API');
-  await page.getByTestId('api-info-uuid').fill('server_saved_api');
-  await page.getByTestId('api-info-submit').click();
+  await newWorkbenchApi(page, '服务端保存 API', 'server_saved_api');
 
   await expect(page).toHaveURL(/#\/apis\/server_saved_api/);
   await expect.poll(() => apiState.apis.get('server_saved_api')?.status).toBe('draft');
@@ -1450,10 +1458,8 @@ test('saves, publishes, and deletes APIs through server endpoints', async ({ pag
   await page.getByRole('button', { name: '返回 API 列表' }).click();
   await expect(page.getByRole('row', { name: /server_saved_api_v2/ })).toBeVisible();
 
-  page.once('dialog', async (dialog) => {
-    await dialog.accept();
-  });
   await page.getByRole('row', { name: /server_saved_api_v2/ }).getByRole('button', { name: '删除' }).click();
+  await page.getByTestId('global-call-ok').click();
 
   await expect.poll(() => apiState.apis.has('server_saved_api_v2')).toBe(false);
   await expect(page.getByRole('row', { name: /server_saved_api_v2/ })).toHaveCount(0);
@@ -1478,14 +1484,10 @@ test('shows server UUID uniqueness errors without opening an unsaved API URL', a
     ]
   });
 
-  await page.goto('/#/apis');
-  await page.getByTestId('api-builder-new').click();
-  await page.getByTestId('api-info-name').fill('重复登录接口');
-  await page.getByTestId('api-info-uuid').fill('login_users');
-  await page.getByTestId('api-info-submit').click();
+  await newWorkbenchApi(page, '重复登录接口', 'login_users');
 
-  await expect(page).toHaveURL(/#\/apis$/);
-  await expect(page.getByRole('dialog', { name: '新建 API' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/app\?uuid=mokelay$/);
+  await expect(page.getByTestId('action-dialog')).toBeVisible();
   await expect(page.getByText('API 标识已存在。')).toBeVisible();
   await expect.poll(() => apiState.apis.get('login_users')?.name).toBe('users 登录接口');
 });

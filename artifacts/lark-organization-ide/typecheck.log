@@ -1,0 +1,4 @@
+
+> mokelay-editor@0.0.11 typecheck
+> vue-tsc --noEmit
+

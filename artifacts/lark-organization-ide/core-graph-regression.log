@@ -1,0 +1,111 @@
+
+> mokelay-server-core@0.1.39 test
+> vitest run --passWithNoTests
+
+
+ RUN  v3.2.4 /Users/mokelay/project/mokelay-workspace/submodule/mokelay-server-core
+
+ ✓ tests/federation-oidc.test.ts (1 test) 487ms
+   ✓ validates actual OIDC token/JWKS exchange, PKCE, signatures and bounded claims without exposing tokens  485ms
+ ✓ tests/federation-saml.test.ts (1 test) 438ms
+   ✓ validates signed SAML authorization and rejects wrong claims, wrapping, weak algorithms and XML entities  437ms
+ ✓ tests/password-profiles.test.ts (4 tests) 1586ms
+   ✓ bounded compatible password profiles > verifies an independent Argon2id vector and preserves Unicode, spaces and null bytes  589ms
+   ✓ bounded compatible password profiles > uses random salts and supports both legacy scrypt and explicit Argon2id without changing default validation output  930ms
+ ↓ tests/runtime-postgres.integration.test.ts (7 tests | 7 skipped)
+ ✓ tests/application-release.test.ts (17 tests) 183ms
+ ✓ tests/fragments.test.ts (13 tests) 321ms
+ ✓ tests/optional-conditions.test.ts (4 tests) 293ms
+ ✓ tests/cookie-ambiguity.test.ts (3 tests) 355ms
+   ✓ rejects duplicate credential cookies instead of choosing one attacker-controlled value  305ms
+stderr | tests/render-page-block.test.ts > executeRenderPageBlock > uses datasource defaultValue and fails without a fallback
+[mokelay:renderPage] render failed {
+  stage: 'datasource',
+  pageUuid: 'home',
+  error: {
+    name: 'Error',
+    code: undefined,
+    message: '页面数据源 "remote" 加载失败：API domain is required.'
+  },
+  cause: undefined
+}
+
+stderr | tests/render-page-block.test.ts > executeRenderPageBlock > rejects invalid page and context inputs
+[mokelay:renderPage] render failed {
+  stage: 'normalize',
+  pageUuid: undefined,
+  error: { name: 'Error', code: undefined, message: 'Invalid page response.' },
+  cause: undefined
+}
+
+stderr | tests/render-page-block.test.ts > executeRenderPageBlock > normalizes unknown block preload failures
+[mokelay:renderPage] render failed {
+  stage: 'preload',
+  pageUuid: 'home',
+  error: {
+    name: 'Error',
+    code: undefined,
+    message: 'Unregistered Mokelay blocks: UnknownSSRBlock'
+  },
+  cause: undefined
+}
+
+ ✓ tests/render-page-block.test.ts (6 tests) 1968ms
+   ✓ executeRenderPageBlock > renders a complete static HTML document with component and shell styles  1959ms
+ ✓ tests/provider-io.test.ts (3 tests) 363ms
+ ✓ tests/fragment-source-isolation.test.ts (16 tests) 515ms
+ ✓ tests/json-contract-cache.test.ts (2 tests) 8121ms
+   ✓ reuses contracts across a full application working set while detecting schema changes  7601ms
+   ✓ evicts large contracts at the aggregate schema byte budget without caching invalid schemas  519ms
+ ✓ tests/json-contract.test.ts (3 tests) 78ms
+ ✓ tests/cascade-delete-block.test.ts (17 tests) 181ms
+ ✓ tests/organization-primitives.test.ts (6 tests) 238ms
+ ✓ tests/runtime-v2.test.ts (21 tests) 214ms
+ ✓ tests/collection-projection.test.ts (4 tests) 59ms
+ ✓ tests/runtime-safety.test.ts (10 tests) 255ms
+ ✓ tests/orchestration-responses.test.ts (6 tests) 297ms
+ ✓ tests/security-primitives.test.ts (4 tests) 19ms
+ ✓ tests/staff-context.test.ts (6 tests) 43ms
+ ✓ tests/policy-evaluation.test.ts (5 tests) 36ms
+ ✓ tests/custom-block-definitions.test.ts (8 tests) 457ms
+ ✓ tests/oauth-fragment-provisioning.test.ts (6 tests) 166ms
+ ✓ tests/module-errors.test.ts (5 tests) 149ms
+ ✓ tests/api-json-loading.test.ts (7 tests) 84ms
+ ✓ tests/operator-context.test.ts (3 tests) 60ms
+ ✓ tests/page-relations.test.ts (3 tests) 21ms
+ ✓ tests/totp.test.ts (5 tests) 108ms
+ ✓ tests/array-sort.test.ts (4 tests) 11ms
+ ✓ tests/gitlab-commit-block.test.ts (4 tests) 67ms
+ ✓ tests/graph-check.test.ts (6 tests) 140ms
+ ✓ tests/openAI-block.test.ts (8 tests) 106ms
+ ✓ tests/list-limit.test.ts (12 tests) 24ms
+ ✓ tests/datetime-diff.test.ts (2 tests) 8ms
+ ✓ tests/approved-function.test.ts (6 tests) 64ms
+ ✓ tests/federation-blocks.test.ts (4 tests) 59ms
+ ✓ tests/contact-time.test.ts (4 tests) 59ms
+ ✓ tests/service-context.test.ts (4 tests) 65ms
+ ✓ tests/github-commit-block.test.ts (4 tests) 47ms
+ ✓ tests/protocol-context.test.ts (2 tests) 5ms
+ ✓ tests/list-apifox-projects-block.test.ts (7 tests) 16ms
+ ✓ tests/string-slice.test.ts (1 test) 7ms
+ ✓ tests/list-apifox-apis-block.test.ts (21 tests) 155ms
+ ✓ tests/boolean-value.test.ts (9 tests) 6ms
+ ✓ tests/url-query.test.ts (3 tests) 64ms
+ ✓ tests/string-array-check.test.ts (2 tests) 24ms
+ ✓ tests/send-email-block.test.ts (6 tests) 141ms
+ ✓ tests/oauth-redirect.test.ts (1 test) 4ms
+ ✓ tests/close-datasource-connection.test.ts (2 tests) 7ms
+ ✓ tests/create-identity.test.ts (7 tests) 14ms
+ ✓ tests/mokelay-error-details.test.ts (1 test) 5ms
+ ✓ tests/postgres-transaction.test.ts (1 test) 7ms
+ ✓ tests/drop-schemas-block.test.ts (11 tests) 74ms
+ ✓ tests/transaction-options.test.ts (1 test) 4ms
+ ✓ tests/create-schema-block.test.ts (10 tests) 13ms
+ ✓ tests/random-id-block.test.ts (7 tests) 6ms
+ ✓ tests/git-commit-registry.test.ts (2 tests) 4ms
+
+ Test Files  57 passed | 1 skipped (58)
+      Tests  341 passed | 7 skipped (348)
+   Start at  13:29:55
+   Duration  30.48s (transform 2.82s, setup 0ms, collect 137.06s, tests 18.30s, environment 12ms, prepare 10.34s)
+

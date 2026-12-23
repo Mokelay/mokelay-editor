@@ -1,0 +1,10 @@
+
+ RUN  v3.2.4 /Users/mokelay/project/mokelay-workspace/submodule/mokelay-server-core
+
+ ✓ tests/runtime-postgres.integration.test.ts (7 tests) 1855ms
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  13:31:18
+   Duration  5.24s (transform 618ms, setup 0ms, collect 2.70s, tests 1.86s, environment 0ms, prepare 117ms)
+

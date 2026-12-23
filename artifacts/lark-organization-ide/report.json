@@ -1,0 +1,51 @@
+{
+  "status": "passed_after_targeted_repairs",
+  "coveredCases": 35,
+  "unresolvedFailures": 0,
+  "skipped": 0,
+  "runs": [
+    {
+      "file": "regression.log",
+      "passed": 33,
+      "failed": 2
+    },
+    {
+      "file": "repaired-cases.log",
+      "passed": 2,
+      "failed": 0
+    }
+  ],
+  "repairs": [
+    "Actual app workbench and settings navigation, creation and sample dialogs replace retired /apis list route; business editing/readonly/publication/deletion/UUID conflict assertions retained.",
+    "Explicit Chinese browser locale and actual non-editable built-in status badge.",
+    "Exact response tab selector avoids matching newly registered component palette names."
+  ],
+  "typecheck": "passed",
+  "scope": "Mock-backed browser IDE tests, including actual domain release dependency graph edit/save/reload and pure preview; not a production backend or business UI acceptance.",
+  "releaseId": "lark-organization-domains-v39",
+  "manifestSha256": "5366b5137a15bc39b53f822f2c6ed66961f1ebb04322914957b272f206ef98f9",
+  "testSources": {
+    "e2e/api-builder.spec.ts": "c37a2bcc2509fceeaf14074fef98afde3bcf281cd7fdecf01227c36f9eab5dd1",
+    "e2e/apis-dsl.spec.ts": "aa520e2dceb4f56c6f0f11bbf197e81c22bfd9fa16045055a9c693f70bddb55a",
+    "e2e/api-runtime-v2.spec.ts": "817ccaa0adefd40b2e183308f3f022a518394db54da6bc1a96da6e4fb9514e6d",
+    "e2e/api-retention-assets.spec.ts": "e168607a583a959f88374986fa731030d10f8157e70b57c26b5fb78f46ca88e3",
+    "e2e/api-organization-primitives.spec.ts": "52145745aeb5f0067278cc37f5af382275a4b4cde95c7a688b41a684288a557c",
+    "e2e/api-organization-assets.spec.ts": "b47b1af392ba36514bd0b07021168d0bb62681baa724f8f5f4f75d1b3c553256"
+  },
+  "departmentBatch": {
+    "passed": 1,
+    "failed": 0,
+    "skipped": 0,
+    "file": "department-batch.log",
+    "laterCombinedVerification": "Domain, department, pending field assets and graph preview: 4 passed, 0 skipped; includes future unpublished field candidate."
+  },
+  "fieldsAndGraphBatch": {
+    "activatedFieldTests": 1,
+    "graphTests": 1,
+    "combinedDomainDepartmentFieldGraphTests": 4,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck": "passed",
+    "build": "passed"
+  }
+}

@@ -1,5 +1,16 @@
 <script setup lang="ts">
+import ApiFragmentWriteScopeInputs from './ApiFragmentWriteScopeInputs.vue';
+
+import ApiStructuredProcessorEditor from './ApiStructuredProcessorEditor.vue';
+import ApiDnsInputs from './ApiDnsInputs.vue';
+import ApiObjectReadInputs from './ApiObjectReadInputs.vue';
+import ApiCreateRows from './ApiCreateRows.vue';
+import ApiUpdateIncrements from './ApiUpdateIncrements.vue';
+import ApiTotpInputs from './ApiTotpInputs.vue';
+import ApiFederationInputs from './ApiFederationInputs.vue';
+import ApiCookieInputs from './ApiCookieInputs.vue';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
+import ApiJsonSchemaEditor from './ApiJsonSchemaEditor.vue';
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
 import {
@@ -1094,6 +1105,13 @@ function selectGraphNode(uuid: string) {
   if (block && isStandardBlock(block) && block.functionName === 'executeFragment') void loadFragmentOptions();
 }
 
+async function focusGraphNode(uuid: string) {
+  if (!uuid) return;
+  selectGraphNode(uuid);
+  await nextTick();
+  await fitView({ nodes: [uuid], padding: 0.35, minZoom: 0.6, maxZoom: 0.9, duration: 0 });
+}
+
 function onFlowConnect(connection: Connection) {
   if (isActiveApiReadonly.value) return;
   if (!connection.source || !connection.target) return;
@@ -1474,9 +1492,32 @@ function blockInputs(block: ApiBlock | null = activeBlock.value) {
   return block.inputs;
 }
 
+function replaceBlockInputs(value: Record<string, unknown>) {
+  if (!activeStandardBlock.value || isActiveApiReadonly.value) return;
+  activeStandardBlock.value.inputs = value;
+}
+
 function updateBlockInput(key: string, value: unknown) {
   if (!activeBlock.value) return;
   blockInputs()[key] = value;
+}
+
+function updateFragmentReadScope(value: string) {
+  if (!activeExecuteFragmentBlock.value || isActiveApiReadonly.value) return;
+  const inputs = activeExecuteFragmentBlock.value.inputs ??= {};
+  try {
+    if (!value.trim()) delete inputs.readScope;
+    else inputs.readScope = JSON.parse(value);
+    apiBuilderError.value = '';
+  } catch { apiBuilderError.value = '只读对象范围必须为 JSON 对象。'; }
+}
+
+function updateFragmentRouting(value: string) {
+  if (!activeExecuteFragmentBlock.value || isActiveApiReadonly.value) return;
+  const inputs = activeExecuteFragmentBlock.value.inputs ??= {};
+  if (!value.trim()) { delete inputs.routing; return; }
+  try { inputs.routing = JSON.parse(value); }
+  catch { apiBuilderError.value = '预认证路由必须为 JSON 对象。'; }
 }
 
 async function selectFragment(uuid: string) {
@@ -1935,7 +1976,12 @@ function orderList() {
   if (!Array.isArray(inputs.orderBy)) {
     inputs.orderBy = [];
   }
-  return inputs.orderBy as Array<{ fieldName: string; direction: 'ASC' | 'DESC' }>;
+  return inputs.orderBy as OrderBy[];
+}
+
+function setOrderNullPlacement(order: OrderBy, value: string) {
+  if (value === 'first' || value === 'last') order.nulls = value;
+  else delete order.nulls;
 }
 
 function addOrderBy() {
@@ -2057,7 +2103,9 @@ function setTemplateValue(target: (value: unknown) => void, path: string) {
 
 function formatUnknown(value: unknown) {
   if (value === undefined) return '';
-  if (isRecord(value) && typeof value.template === 'string') return value.template;
+  // A processor-bearing template must retain its complete editable value.
+  // Showing only the expression would drop its processors on the next edit.
+  if (isRecord(value) && typeof value.template === 'string' && Object.keys(value).length === 1) return value.template;
   if (typeof value === 'string') return value;
   return JSON.stringify(value);
 }
@@ -2087,8 +2135,8 @@ function processorLabel(processor: ProcessorConfig) {
 
 function executeFragmentTargets(apiJson: ApiJson) {
   return [...new Set((apiJson.blocks ?? [])
-    .filter((block): block is ApiStandardBlock => isStandardBlock(block) && block.functionName === 'executeFragment')
-    .map((block) => block.inputs?.fragmentUuid)
+    .filter((block): block is ApiStandardBlock | ApiController => (isStandardBlock(block) && block.functionName === 'executeFragment') || (isControllerBlock(block) && block.functionName === 'for_each_controller'))
+    .flatMap((block) => [block.inputs?.fragmentUuid, isRecord(block.inputs?.routing) ? block.inputs.routing.fragmentUuid : undefined, isRecord(block.inputs?.readScope) ? block.inputs.readScope.fragmentUuid : undefined, isRecord(block.inputs?.writeScope) ? block.inputs.writeScope.fragmentUuid : undefined])
     .filter((uuid): uuid is string => typeof uuid === 'string' && Boolean(uuid.trim()))
     .map((uuid) => uuid.trim()))];
 }
@@ -2320,7 +2368,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
             </div>
           </div>
 
-          <div v-if="!isActiveFragment">
+          <div v-if="!isActiveFragment || activeDraft.apiJson.schemaVersion === 2">
             <h3 class="text-sm font-semibold text-slate-900 dark:text-white">逻辑片段</h3>
             <div class="mt-2 grid gap-2">
               <button v-for="block in groupedBlocks.fragment" :key="block.functionName" data-testid="api-add-execute-fragment" class="builder-palette-button disabled:cursor-not-allowed disabled:opacity-50 mk-form-button" :disabled="isActiveApiReadonly" @click="addBlock(block.functionName)">
@@ -2348,6 +2396,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
               <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">从 starter 开始，通过连线决定 block 和 controller 的执行流。</p>
             </div>
             <div class="flex items-center gap-2 text-xs">
+              <select
+                aria-label="定位节点"
+                data-testid="api-flow-node-picker"
+                class="builder-input mk-form-control max-w-48"
+                :value="selection.type === 'block' ? selection.uuid : ''"
+                @change="focusGraphNode(($event.target as HTMLSelectElement).value)"
+              >
+                <option value="" disabled>定位节点</option>
+                <option value="starter">流程入口 (starter)</option>
+                <option v-for="block in executableBlocks" :key="block.uuid" :value="block.uuid">{{ block.alias || block.uuid }}</option>
+              </select>
               <button data-testid="api-flow-auto-layout" class="builder-secondary-button mk-form-button" @click="autoArrangeGraph">
                 自动整理
               </button>
@@ -2391,6 +2450,34 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                   <option value="POST">POST</option>
                 </select>
               </label>
+              <label class="builder-field mk-form-field">
+                <span>DSL 版本</span>
+                <select v-model="activeDraft.apiJson.schemaVersion" data-testid="api-schema-version" class="builder-input mk-form-control">
+                  <option :value="1">1（兼容）</option><option :value="2">2（严格契约）</option>
+                </select>
+              </label>
+              <label v-if="activeDraft.apiJson.schemaVersion === 2" class="builder-field mk-form-field">
+                <span>所属模块</span><input v-model="activeDraft.apiJson.module" data-testid="api-module" class="builder-input mk-form-control" placeholder="tasks">
+              </label>
+              <details v-if="activeDraft.apiJson.schemaVersion === 2" data-testid="api-json-contracts">
+                <summary>输入与结果契约</summary>
+                <div v-for="key in (['inputSchema', 'resultSchema'] as const)" :key="key" class="space-y-2 py-2">
+                  <label class="mk-form-check-row"><input type="checkbox" :data-testid="`enable-${key}`" :checked="Boolean(activeDraft.apiJson[key])" @change="activeDraft.apiJson[key] = ($event.target as HTMLInputElement).checked ? { type: 'object', properties: {}, additionalProperties: false } : undefined">{{ key === 'inputSchema' ? (isActiveFragment ? '参数契约' : '请求契约（header/query/body）') : '结果契约' }}</label>
+                  <ApiJsonSchemaEditor v-if="activeDraft.apiJson[key]" :data-testid="`editor-${key}`" :model-value="activeDraft.apiJson[key]" @update:model-value="activeDraft.apiJson[key] = $event" />
+                </div>
+              </details>
+              <template v-if="isFragmentApiJson(activeDraft.apiJson)">
+                <label class="builder-field mk-form-field"><span>数据库事务</span>
+                  <input type="checkbox" data-testid="fragment-transaction-enabled" :checked="Boolean(activeDraft.apiJson.transaction)" @change="activeDraft.apiJson.transaction = ($event.target as HTMLInputElement).checked ? { datasource: 'Lark', mode: 'join', rls: true } : undefined">
+                </label>
+                <template v-if="activeDraft.apiJson.transaction">
+                  <label class="builder-field mk-form-field"><span>事务数据源</span><input v-model="activeDraft.apiJson.transaction.datasource" data-testid="fragment-transaction-datasource" class="builder-input mk-form-control"></label>
+                  <label class="builder-field mk-form-field"><span>事务模式</span><select v-model="activeDraft.apiJson.transaction.mode" data-testid="fragment-transaction-mode" class="builder-input mk-form-control"><option value="join">加入父事务</option><option value="savepoint">SAVEPOINT（需要父事务）</option><option value="root">独立开启（拒绝父事务）</option></select></label>
+                  <label class="builder-field mk-form-field"><span>隔离级别</span><select v-model="activeDraft.apiJson.transaction.isolationLevel" class="builder-input mk-form-control"><option value="read committed">read committed</option><option value="repeatable read">repeatable read</option><option value="serializable">serializable</option></select></label>
+                  <label class="builder-field mk-form-field"><span>事务重试次数</span><input v-model.number="activeDraft.apiJson.transaction.retries" type="number" min="0" max="10" class="builder-input mk-form-control"></label>
+                  <label class="builder-field mk-form-field"><span>RLS 可信上下文</span><input v-model="activeDraft.apiJson.transaction.rls" type="checkbox"></label>
+                </template>
+              </template>
               <div class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                 {{ isActiveFragment ? 'Fragment UUID：' : '路径预览：' }}<code>{{ isActiveFragment ? activeDraft.apiJson.uuid : `/api/${activeDraft.assetApp ?? 'mokelay'}/${activeDraft.apiJson.uuid}` }}</code>
               </div>
@@ -2424,6 +2511,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                     <option value="">添加规则</option>
                     <option v-for="processor in processorDefinitions" :key="processor.name" :value="processor.name">{{ processor.title }}</option>
                   </select>
+                  <template v-for="(processor, processorIndex) in getRequestProcessors(param)" :key="`param-editor-${processorIndex}`">
+                    <ApiJsonSchemaEditor v-if="typeof processor !== 'string' && processor.processor === 'schema_check'" :model-value="processor.param" @update:model-value="processor.param = $event" />
+                    <ApiStructuredProcessorEditor v-else-if="typeof processor !== 'string' && ['crdt_reset', 'content_text_projection', 'text_match', 'array_join', 'time_range', 'recurrence_expand', 'integer_add', 'array_slice', 'csv_parse', 'compare', 'url_query', 'datetime_diff', 'url_path', 'binary_codec', 'datetime_normalize', 'regex', 'policy_evaluate', 'array_sort', 'array_map', 'array_filter', 'array_unique', 'array_flatten', 'range_merge', 'tree_inspect', 'tree_reindex', 'tree_patch', 'string_slice', 'hash_make', 'hash_check', 'number_check'].includes(processor.processor)" :name="processor.processor" :model-value="processor.param" @update:model-value="processor.param = $event" />
+                    <label v-else-if="typeof processor !== 'string'" class="mk-form-field"><span>{{ processorLabel(processor) }} 参数</span><input class="mk-form-control" :value="formatUnknown(processor.param)" @change="updateParamFromText(processor, ($event.target as HTMLInputElement).value)"></label>
+                  </template>
                   <button class="ml-auto text-rose-600 mk-form-button" @click="removeFragmentParam(index)">删除</button>
                 </div>
               </div>
@@ -2452,6 +2544,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                         <option value="">添加规则</option>
                         <option v-for="processor in processorDefinitions" :key="processor.name" :value="processor.name">{{ processor.title }}</option>
                       </select>
+                      <template v-for="(processor, processorIndex) in getRequestProcessors(param)" :key="`param-editor-${processorIndex}`">
+                        <ApiJsonSchemaEditor v-if="typeof processor !== 'string' && processor.processor === 'schema_check'" :model-value="processor.param" @update:model-value="processor.param = $event" />
+                        <ApiStructuredProcessorEditor v-else-if="typeof processor !== 'string' && ['crdt_reset', 'content_text_projection', 'text_match', 'array_join', 'time_range', 'recurrence_expand', 'integer_add', 'array_slice', 'csv_parse', 'compare', 'url_query', 'datetime_diff', 'url_path', 'binary_codec', 'datetime_normalize', 'regex', 'policy_evaluate', 'array_sort', 'array_map', 'array_filter', 'array_unique', 'array_flatten', 'range_merge', 'tree_inspect', 'tree_reindex', 'tree_patch', 'string_slice', 'hash_make', 'hash_check', 'number_check'].includes(processor.processor)" :name="processor.processor" :model-value="processor.param" @update:model-value="processor.param = $event" />
+                    <label v-else-if="typeof processor !== 'string'" class="mk-form-field"><span>{{ processorLabel(processor) }} 参数</span><input class="mk-form-control" :value="formatUnknown(processor.param)" @change="updateParamFromText(processor, ($event.target as HTMLInputElement).value)"></label>
+                      </template>
                       <button class="ml-auto text-rose-600 mk-form-button" @click="removeRequestParam(location.value, index)">删除</button>
                     </div>
                   </div>
@@ -2548,6 +2645,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
               </label>
 
               <template v-if="activeStandardBlock.functionName === 'executeFragment'">
+                <label v-if="activeDraft.apiJson.schemaVersion === 2" class="builder-field mk-form-field">
+                  <span>预认证路由（可选，宿主需授权）</span>
+                  <textarea data-testid="fragment-routing" class="builder-input mk-form-control" :value="activeStandardBlock.inputs?.routing ? JSON.stringify(activeStandardBlock.inputs?.routing, null, 2) : ''" placeholder='{"fragmentUuid":"auth__proof_route","params":{}}' @input="updateFragmentRouting(($event.target as HTMLTextAreaElement).value)" />
+                </label>
+                <ApiFragmentWriteScopeInputs v-if="activeDraft.apiJson.schemaVersion === 2" :model-value="activeStandardBlock.inputs ?? {}" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+                <label v-if="activeDraft.apiJson.schemaVersion === 2" class="builder-field mk-form-field">
+                  <span>只读对象范围（可选，宿主固定解析器与数据权限）</span>
+                  <textarea data-testid="fragment-read-scope" class="builder-input mk-form-control" :value="activeStandardBlock.inputs?.readScope ? JSON.stringify(activeStandardBlock.inputs.readScope, null, 2) : ''" placeholder='{"fragmentUuid":"approved_subject","params":{}}' @input="updateFragmentReadScope(($event.target as HTMLTextAreaElement).value)" />
+                </label>
                 <label class="builder-field mk-form-field">
                   <span>目标 Fragment</span>
                   <select data-testid="execute-fragment-picker" class="builder-input mk-form-control" :value="selectedFragmentUuid" @change="selectFragment(($event.target as HTMLSelectElement).value)">
@@ -2788,6 +2894,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </section>
               </template>
 
+              <template v-if="activeStandardBlock.functionName === 'assert'">
+                <label class="builder-field mk-form-field"><span>布尔条件或模板</span><input data-testid="assert-condition" class="builder-input mk-form-control" :value="formatUnknown(blockInputs().condition)" @input="updateBlockInput('condition', parseLooseValue(($event.target as HTMLInputElement).value))"></label>
+                <label class="builder-field mk-form-field"><span>已注册错误码</span><input data-testid="assert-code" class="builder-input mk-form-control" :value="stringInput('code')" @input="updateBlockInput('code', ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>框架错误消息（模块错误使用宿主契约）</span><input data-testid="assert-message" class="builder-input mk-form-control" :value="stringInput('message')" @input="updateBlockInput('message', ($event.target as HTMLInputElement).value || undefined)"></label>
+                <label class="builder-field mk-form-field"><span>结构化错误详情</span><textarea data-testid="assert-details" class="builder-input mk-form-control" :value="formatUnknown(blockInputs().details)" @change="updateBlockInput('details', ($event.target as HTMLTextAreaElement).value ? parseLooseValue(($event.target as HTMLTextAreaElement).value) : undefined)" /></label>
+              </template>
+
               <template v-if="activeStandardBlock.functionName === 'dropSchemas'">
                 <label class="builder-field mk-form-field">
                   <span>数据源</span>
@@ -2807,7 +2920,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </label>
               </template>
 
-              <template v-if="['list', 'page', 'count', 'read', 'delete', 'create', 'upsert', 'update', 'assertUnique'].includes(activeStandardBlock.functionName)">
+              <template v-if="['list', 'page', 'count', 'aggregate', 'read', 'delete', 'create', 'upsert', 'update', 'assertUnique'].includes(activeStandardBlock.functionName)">
                 <label class="builder-field mk-form-field">
                   <span>数据源</span>
                   <input class="builder-input mk-form-control" :value="stringInput('datasource')" @input="updateBlockInput('datasource', ($event.target as HTMLInputElement).value)">
@@ -2852,7 +2965,51 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </select>
               </template>
 
+              <ApiCookieInputs v-if="activeStandardBlock.functionName === 'readCookies' || activeStandardBlock.functionName === 'readCookie' || activeStandardBlock.functionName === 'setCookie'" :mode="activeStandardBlock.functionName" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <template v-if="activeStandardBlock.functionName === 'httpRequest'">
+                <label class="builder-field mk-form-field"><span>宿主批准的目标引用</span><input data-testid="http-target-ref" class="builder-input mk-form-control" :value="stringInput('targetRef')" @input="updateBlockInput('targetRef', ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>幂等键 / 模板</span><input data-testid="http-idempotency-key" class="builder-input mk-form-control" :value="formatUnknown(blockInputs().idempotencyKey)" @input="updateBlockInput('idempotencyKey', parseLooseValue(($event.target as HTMLInputElement).value))"></label>
+                <label class="builder-field mk-form-field"><span>JSON 请求体 / 模板</span><textarea data-testid="http-request-body" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().body ?? {}, null, 2)" @change="updateBlockInput('body', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /></label>
+              </template>
+              <template v-if="activeStandardBlock.functionName === 'callDbFunction'">
+                <label class="builder-field mk-form-field"><span>数据库函数模式</span><select data-testid="db-function-mode" class="builder-input mk-form-control" :value="blockInputs().mode ?? 'read'" @change="updateBlockInput('mode', ($event.target as HTMLSelectElement).value)"><option value="read">只读</option><option value="write">写入（独立授权）</option></select><small>写入模式只允许已批准的数据库原语，不能用于路由解析。</small></label>
+                <label v-for="key in ['datasource', 'functionName']" :key="key" class="builder-field mk-form-field"><span>{{ key === 'datasource' ? '数据源' : '已批准的 schema.function' }}</span><input :data-testid="`db-function-${key}`" class="builder-input mk-form-control" :value="stringInput(key)" @input="updateBlockInput(key, ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>返回字段</span><input data-testid="db-function-fields" class="builder-input mk-form-control" :value="arrayInput('fields')" @input="updateArrayInput('fields', ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>最多返回行数</span><input data-testid="db-function-limit" type="number" min="1" max="1000" class="builder-input mk-form-control" :value="blockInputs().limit ?? 1" @input="updateBlockInput('limit', Number(($event.target as HTMLInputElement).value))"></label>
+                <label v-for="(arg, index) in (blockInputs().args as unknown[] || [])" :key="index" class="builder-field mk-form-field"><span>参数 {{ index + 1 }}</span><input :data-testid="`db-function-arg-${index}`" class="builder-input mk-form-control" :value="formatUnknown(arg)" @input="updateBlockInput('args', (blockInputs().args as unknown[]).map((v, i) => i === index ? parseLooseValue(($event.target as HTMLInputElement).value) : v))"><button type="button" class="builder-button" @click="updateBlockInput('args', (blockInputs().args as unknown[]).filter((_, i) => i !== index))">删除参数</button></label>
+                <button data-testid="db-function-add-arg" type="button" class="builder-button" @click="updateBlockInput('args', [...(blockInputs().args as unknown[] || []), ''])">添加参数</button>
+              </template>
+              <template v-if="activeStandardBlock.functionName === 'aggregate'">
+                <label class="builder-field mk-form-field"><span>聚合指标</span><textarea data-testid="aggregate-metrics" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().metrics ?? [], null, 2)" @input="updateBlockInput('metrics', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /></label>
+                <label class="builder-field mk-form-field"><span>分组字段</span><textarea data-testid="aggregate-group-by" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().groupBy ?? [])" @input="updateBlockInput('groupBy', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /></label>
+                <label class="builder-field mk-form-field"><span>排序</span><textarea data-testid="aggregate-order-by" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().orderBy ?? [])" @input="updateBlockInput('orderBy', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /></label>
+                <label class="builder-field mk-form-field"><span>最大分组数</span><input data-testid="aggregate-max-groups" class="builder-input mk-form-control" :value="formatUnknown(blockInputs().maxGroups ?? 1000)" @input="updateBlockInput('maxGroups', parseLooseValue(($event.target as HTMLInputElement).value))"></label>
+                <label class="builder-field mk-form-field"><span>关联存在条件（EXISTS）</span><textarea data-testid="aggregate-exists" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().exists ?? [], null, 2)" @input="updateBlockInput('exists', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /><small>子表只用于过滤，不重复计入聚合。localFields / foreignFields 按顺序等值对应；correlations 可配静态 localField / foreignField 与 EQ、NEQ、LT、LE、GT、GE（每项最多8个），全部 AND；negate 表示不存在；可嵌套 exists。</small></label>
+                <p class="text-xs text-slate-500">聚合值为精确文本或 null；超出分组数时查询失败，不返回截断的统计结果。</p>
+              </template>
+              <template v-if="activeStandardBlock.functionName === 'treeQuery'">
+                <label v-for="key in ['datasource','table','idField','parentField']" :key="key" class="builder-field mk-form-field"><span>{{ key }}</span><input :data-testid="`tree-${key}`" class="builder-input mk-form-control" :value="stringInput(key)" @input="updateBlockInput(key, ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>返回字段</span><input data-testid="tree-fields" class="builder-input mk-form-control" :value="arrayInput('fields')" @input="updateArrayInput('fields', ($event.target as HTMLInputElement).value)"></label>
+                <label class="builder-field mk-form-field"><span>起点 ID / 模板</span><textarea data-testid="tree-start-ids" class="builder-input mk-form-control" :value="JSON.stringify(blockInputs().startIds ?? [])" @input="updateBlockInput('startIds', parseLooseValue(($event.target as HTMLTextAreaElement).value))" /></label>
+                <label class="builder-field mk-form-field"><span>方向</span><select data-testid="tree-direction" class="builder-input mk-form-control" :value="blockInputs().direction ?? 'ancestors'" @change="updateBlockInput('direction', ($event.target as HTMLSelectElement).value)"><option value="ancestors">祖先（包含起点）</option><option value="descendants">后代（包含起点）</option></select></label>
+                <label v-for="key in ['maxDepth','maxNodes']" :key="key" class="builder-field mk-form-field"><span>{{ key }}</span><input :data-testid="`tree-${key}`" type="number" class="builder-input mk-form-control" :value="blockInputs()[key]" @input="updateBlockInput(key, Number(($event.target as HTMLInputElement).value))"></label>
+              </template>
+              <ApiFederationInputs v-if="['federationCheck', 'federationAuthorize', 'federationVerify'].includes(activeStandardBlock.functionName)" :function-name="activeStandardBlock.functionName" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <ApiDnsInputs v-if="activeStandardBlock.functionName === 'dnsLookup'" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <ApiObjectReadInputs v-if="['getObject', 'putObject', 'headObject', 'deleteObject'].includes(activeStandardBlock.functionName)" :operation="activeStandardBlock.functionName" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <ApiTotpInputs v-if="activeStandardBlock.functionName === 'verifyTotp'" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <template v-if="activeStandardBlock.functionName === 'secretCrypto'">
+                <label class="builder-field mk-form-field"><span>运算</span><select data-testid="crypto-operation" class="builder-input mk-form-control" :value="blockInputs().operation" @change="updateBlockInput('operation', ($event.target as HTMLSelectElement).value)"><option value="hmac">HMAC-SHA256</option><option value="verifyHmac">验证 HMAC-SHA256</option><option value="encrypt">AES-256-GCM 加密</option><option value="decrypt">AES-256-GCM 解密</option></select></label>
+                <label class="builder-field mk-form-field"><span>凭据引用</span><input data-testid="crypto-credential-ref" class="builder-input mk-form-control" :value="stringInput('credentialRef')" @input="updateBlockInput('credentialRef', ($event.target as HTMLInputElement).value)"></label>
+                <label v-for="key in (blockInputs().operation === 'verifyHmac' ? ['data', 'signature'] : ['encrypt', 'decrypt'].includes(String(blockInputs().operation)) ? ['data', 'aad'] : ['data'])" :key="key" class="builder-field mk-form-field"><span>{{ key }} / 模板</span><input :data-testid="`crypto-${key}`" class="builder-input mk-form-control" :value="formatUnknown(blockInputs()[key])" @input="updateBlockInput(key, parseLooseValue(($event.target as HTMLInputElement).value))"></label>
+              </template>
               <template v-if="activeStandardBlock.functionName === 'randomId'">
+                <label class="builder-field mk-form-field"><span>格式</span><select data-testid="random-id-format" class="builder-input mk-form-control" :value="blockInputs().format ?? 'short'" @change="updateBlockInput('format', ($event.target as HTMLSelectElement).value)"><option value="short">短标识</option><option value="uuid">UUID v4</option><option value="token">安全令牌</option></select></label>
+                <template v-if="blockInputs().format === 'token'">
+                  <label class="builder-field mk-form-field"><span>随机字节数</span><input data-testid="random-id-bytes" type="number" min="16" max="128" class="builder-input mk-form-control" :value="blockInputs().bytes ?? 32" @input="updateBlockInput('bytes', Number(($event.target as HTMLInputElement).value))"></label>
+                  <label class="builder-field mk-form-field"><span>编码</span><select class="builder-input mk-form-control" :value="blockInputs().encoding ?? 'base64url'" @change="updateBlockInput('encoding', ($event.target as HTMLSelectElement).value)"><option value="base64url">Base64URL</option><option value="hex">Hex</option></select></label>
+                </template>
+                <template v-if="!blockInputs().format || blockInputs().format === 'short'">
                 <label class="builder-field mk-form-field">
                   <span>Prefix</span>
                   <input class="builder-input mk-form-control" :value="stringInput('prefix')" @input="updateBlockInput('prefix', ($event.target as HTMLInputElement).value)">
@@ -2869,6 +3026,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                   <input class="mk-form-check" type="checkbox" :checked="blockInputs().lowerCase !== false" @change="updateBlockInput('lowerCase', ($event.target as HTMLInputElement).checked)">
                   转为小写
                 </label>
+                </template>
               </template>
 
               <template v-if="['list', 'page', 'read'].includes(activeStandardBlock.functionName)">
@@ -2878,6 +3036,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </label>
               </template>
 
+              <label v-if="activeStandardBlock.functionName === 'list'" class="builder-field mk-form-field">
+                <span>最大返回行数</span>
+                <input class="builder-input mk-form-control" :value="formatUnknown(blockInputs().limit)" placeholder="1–10000；空值保持原配置语义" @input="updateBlockInput('limit', ($event.target as HTMLInputElement).value === '' ? undefined : parseLooseValue(($event.target as HTMLInputElement).value))">
+              </label>
               <template v-if="activeStandardBlock.functionName === 'page'">
                 <div class="grid grid-cols-2 gap-2">
                   <label class="builder-field mk-form-field">
@@ -2891,14 +3053,28 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </div>
               </template>
 
-              <template v-if="['create', 'upsert'].includes(activeStandardBlock.functionName)">
+              <ApiCreateRows v-if="activeStandardBlock.functionName === 'create'" :model-value="blockInputs()" :variables="variableOptions" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+              <template v-if="activeStandardBlock.functionName === 'upsert' || (activeStandardBlock.functionName === 'create' && !Object.hasOwn(blockInputs(), 'rows'))">
                 <label class="builder-field mk-form-field">
                   <span>ID 字段</span>
                   <input class="builder-input mk-form-control" :value="stringInput('idField')" @input="updateBlockInput('idField', ($event.target as HTMLInputElement).value)">
                 </label>
               </template>
 
-              <template v-if="['create', 'upsert', 'update'].includes(activeStandardBlock.functionName)">
+              <label v-if="activeStandardBlock.functionName === 'create' && !Object.hasOwn(blockInputs(), 'rows')" class="builder-field mk-form-field">
+                <span>显式写入 Identity ID（PostgreSQL）</span>
+                <input data-testid="create-overrideSystemValue" type="checkbox" :checked="blockInputs().overrideSystemValue === true" @change="updateBlockInput('overrideSystemValue', ($event.target as HTMLInputElement).checked)">
+                <small>启用后 fields 必须提供 ID 字段；数据库权限与 RLS 仍然生效。</small>
+              </label>
+
+              <template v-if="['upsert', 'update'].includes(activeStandardBlock.functionName) || (activeStandardBlock.functionName === 'create' && !Object.hasOwn(blockInputs(), 'rows'))">
+                <ApiUpdateIncrements v-if="activeStandardBlock.functionName === 'update'" :model-value="blockInputs()" :readonly="isActiveApiReadonly" @update:model-value="replaceBlockInputs" />
+                <div v-if="activeStandardBlock.functionName === 'upsert'" class="space-y-2">
+                  <label v-for="key in ['conflictFields', 'conflictConstraint', 'conflictAction', 'updateFields']" :key="key" class="builder-field mk-form-field">
+                    <span>{{ key }}</span><input :data-testid="`upsert-${key}`" class="builder-input mk-form-control" :value="formatUnknown(blockInputs()[key])" @input="updateBlockInput(key, ($event.target as HTMLInputElement).value ? parseLooseValue(($event.target as HTMLInputElement).value) : undefined)">
+                  </label>
+                  <p class="text-sm text-slate-500">复合冲突目标、约束名和 doNothing 仅支持 PostgreSQL；updated_at 需显式配置。</p>
+                </div>
                 <div>
                   <div class="mb-2 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-slate-900 dark:text-white">写入字段</h4>
@@ -2918,7 +3094,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </div>
               </template>
 
-              <template v-if="['list', 'page', 'count', 'read', 'delete', 'update'].includes(activeStandardBlock.functionName)">
+              <template v-if="['list', 'page', 'count', 'aggregate', 'read', 'delete', 'update'].includes(activeStandardBlock.functionName)">
                 <div>
                   <div class="mb-2 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-slate-900 dark:text-white">条件</h4>
@@ -2958,18 +3134,23 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 </div>
               </template>
 
-              <template v-if="['list', 'page'].includes(activeStandardBlock.functionName)">
-                <div>
+              <template v-if="['list', 'page', 'read'].includes(activeStandardBlock.functionName)">
+                <div data-testid="api-ordering">
                   <div class="mb-2 flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-slate-900 dark:text-white">排序</h4>
                     <button class="builder-small-button mk-form-button" @click="addOrderBy">添加排序</button>
                   </div>
                   <div class="space-y-2">
-                    <div v-for="(order, index) in orderList()" :key="index" class="grid grid-cols-[minmax(0,1fr)_96px_auto] gap-2">
+                    <div v-for="(order, index) in orderList()" :key="index" class="grid grid-cols-[minmax(0,1fr)_96px_128px_auto] gap-2">
                       <input v-model="order.fieldName" class="builder-input mk-form-control" placeholder="字段">
                       <select v-model="order.direction" class="builder-input mk-form-control">
                         <option value="ASC">ASC</option>
                         <option value="DESC">DESC</option>
+                      </select>
+                      <select :value="order.nulls ?? ''" class="builder-input mk-form-control" data-testid="api-order-null-placement" @change="setOrderNullPlacement(order, ($event.target as HTMLSelectElement).value)">
+                        <option value="">数据库默认</option>
+                        <option value="first">空值在前</option>
+                        <option value="last">空值在后</option>
                       </select>
                       <button class="text-rose-600 mk-form-button" @click="removeOrderBy(index)">删除</button>
                     </div>
@@ -3016,8 +3197,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
                 <span>类型</span>
                 <input :value="getControllerDefinition(activeController.functionName)?.title || activeController.functionName" class="builder-input mk-form-control" disabled>
               </label>
-              <label class="builder-field mk-form-field">
-                <span>inputs.value</span>
+              <template v-if="activeController.functionName === 'for_each_controller'">
+                <label v-for="key in ['items', 'fragmentUuid', 'params', 'maxItems']" :key="key" class="builder-field mk-form-field">
+                  <span>{{ key }}</span><input :data-testid="`foreach-${key}`" class="builder-input mk-form-control" :value="formatUnknown(blockInputs()[key])" @input="updateBlockInput(key, parseLooseValue(($event.target as HTMLInputElement).value))">
+                </label>
+                <p class="text-sm text-slate-500">params 可引用 iteration.item、iteration.index。事务内仅 SAVEPOINT 恢复后可进入失败分支。</p>
+              </template>
+              <label v-else class="builder-field mk-form-field">
+                <span>{{ activeDraft.apiJson.schemaVersion === 2 ? 'inputs.value（严格类型）' : 'inputs.value' }}</span>
                 <input class="builder-input mk-form-control" :value="formatUnknown(blockInputs().value)" @input="updateBlockInput('value', parseLooseValue(($event.target as HTMLInputElement).value))">
               </label>
               <select class="builder-input mk-form-control" @change="setTemplateValue((next) => updateBlockInput('value', next), ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''">

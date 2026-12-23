@@ -1,0 +1,114 @@
+[2m[WebServer] [22m(node:58590) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[2m[WebServer] [22m(Use `node --trace-warnings ...` to show where the warning was created)
+[2m[WebServer] [22mBrowserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+[2m[WebServer] [22m  npx update-browserslist-db@latest
+[2m[WebServer] [22m  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+
+Running 35 tests using 2 workers
+
+(node:58644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58643) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:58643) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [chromium] › e2e/api-builder.spec.ts:158:1 › loads API list from the server and opens API details (3.9s)
+  ✓   1 [chromium] › e2e/api-builder.spec.ts:132:1 › renders API builder list and creates a blank API draft (4.0s)
+  ✓   4 [chromium] › e2e/api-builder.spec.ts:314:1 › loads a system API from a direct source-aware URL (2.3s)
+  ✓   5 [chromium] › e2e/api-builder.spec.ts:350:1 › loads a system Fragment from a direct fragment-aware URL and returns to its list tab (2.3s)
+  ✓   6 [chromium] › e2e/api-builder.spec.ts:412:1 › isolates user and built-in Fragment references and blocks copying a built-in caller (2.5s)
+  ✘   3 [chromium] › e2e/api-builder.spec.ts:205:1 › switches to system APIs and opens them as read-only before copying (7.1s)
+(node:59026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:59026) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   7 [chromium] › e2e/api-builder.spec.ts:581:1 › keeps API detail blocks when the list response finishes after detail refresh (3.4s)
+  ✓   8 [chromium] › e2e/api-builder.spec.ts:645:1 › duplicates an API through the basic info dialog before opening the copy URL (2.6s)
+  ✘   9 [chromium] › e2e/api-builder.spec.ts:701:1 › creates an API from a sample, configures response, and dry-runs it (3.0s)
+(node:59172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:59172) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  10 [chromium] › e2e/api-builder.spec.ts:765:1 › edits Fragment params without emitting HTTP request fields (3.1s)
+  ✓  11 [chromium] › e2e/api-builder.spec.ts:934:1 › preserves errorNextBlock and dry-runs target, terminal, and uncaught error modes (3.2s)
+  ✓  12 [chromium] › e2e/api-builder.spec.ts:843:1 › configures ExecuteFragment and opens the reusable Fragment editor modal (3.3s)
+  ✓  13 [chromium] › e2e/api-builder.spec.ts:1028:1 › migrates terminal responses when the Fragment popup appends and removes a block (2.5s)
+  ✓  14 [chromium] › e2e/api-builder.spec.ts:1090:1 › adds graph blocks and controllers with starter nextBlock JSON (2.2s)
+  ✓  15 [chromium] › e2e/api-builder.spec.ts:1118:1 › persists graph node layout after saving and reopening an API (3.6s)
+  ✓  16 [chromium] › e2e/api-builder.spec.ts:1198:1 › adds a real starter when editing legacy ordered block DSL (3.0s)
+  ✓  17 [chromium] › e2e/api-builder.spec.ts:1251:1 › hides manual snapshot controls while keeping save actions available (2.2s)
+  ✓  18 [chromium] › e2e/api-builder.spec.ts:1267:1 › configures cascadeDelete and dropSchemas with nested variables and dry-run outputs (3.2s)
+  ✓  19 [chromium] › e2e/api-builder.spec.ts:1430:1 › saves, publishes, and deletes APIs through server endpoints (3.4s)
+  ✓  20 [chromium] › e2e/api-builder.spec.ts:1467:1 › shows server UUID uniqueness errors without opening an unsaved API URL (2.5s)
+  ✓  21 [chromium] › e2e/api-organization-assets.spec.ts:16:1 › actual domain verification preserves probe, replay, external DNS and committing fragment through visual edit, save and reload (2.9s)
+  ✓  22 [chromium] › e2e/api-organization-primitives.spec.ts:4:1 › DNS resolver and processable name edit, save and reload without sending preview network traffic (2.6s)
+  ✓  23 [chromium] › e2e/api-organization-primitives.spec.ts:23:1 › embedded DNS panel retains templates and honors readonly mode (1.9s)
+  ✓  24 [chromium] › e2e/api-organization-primitives.spec.ts:14:1 › shared domain, timezone and scalar collection processors preserve runtime validation in preview (2.6s)
+  ✓  25 [chromium] › e2e/api-organization-primitives.spec.ts:29:1 › v2 preview preserves omitted members for canonical requests and explicit null false zero or blank values (1.4s)
+  ✓  26 [chromium] › e2e/api-organization-primitives.spec.ts:36:1 › preview defaults consume only a missing leaf and keep invalid parents and unsafe paths as errors (1.2s)
+  ✓  27 [chromium] › e2e/api-retention-assets.spec.ts:6:1 › actual retention batch preserves row limits and conditions through edit, save, reload and bounded preview (2.3s)
+  ✓  28 [chromium] › e2e/api-runtime-v2.spec.ts:4:1 › edits and reloads v2 module, transaction and collection contracts (2.3s)
+  ✓  30 [chromium] › e2e/api-runtime-v2.spec.ts:48:1 › dry-run preserves v2 collection results and rejects recursive fragments (1.3s)
+  ✓  29 [chromium] › e2e/api-runtime-v2.spec.ts:31:1 › roundtrips composite upsert inputs without implicit timestamps (2.1s)
+  ✓  32 [chromium] › e2e/api-runtime-v2.spec.ts:93:1 › roundtrips explicit database function write mode without changing argument templates (2.3s)
+  ✓  31 [chromium] › e2e/api-runtime-v2.spec.ts:69:1 › edits and reloads explicit identity creation while preserving ID templates (2.9s)
+  ✓  34 [chromium] › e2e/apis-dsl.spec.ts:165:1 › selects user Page DSL tabs from fragment query combinations (914ms)
+  ✓  33 [chromium] › e2e/apis-dsl.spec.ts:84:1 › renders user API and Fragment lists without the relocated system tab (1.4s)
+  ✓  35 [chromium] › e2e/apis-dsl.spec.ts:207:1 › reuses one trimmed UUID when creating a Fragment from the Page DSL dialog (1.2s)
+
+
+  1) [chromium] › e2e/api-builder.spec.ts:205:1 › switches to system APIs and opens them as read-only before copying 
+
+    Error: [2mexpect([22m[31mlocator[39m[2m).[22mtoHaveCount[2m([22m[32mexpected[39m[2m)[22m failed
+
+    Locator:  getByRole('columnheader', { name: '状态' })
+    Expected: [32m0[39m
+    Received: [31m1[39m
+    Timeout:  5000ms
+
+    Call log:
+    [2m  - Expect "toHaveCount" with timeout 5000ms[22m
+    [2m  - waiting for getByRole('columnheader', { name: '状态' })[22m
+    [2m    9 × locator resolved to 1 element[22m
+    [2m      - unexpected value "1"[22m
+
+
+      261 |   await expect.poll(() => apiState.apiListRequests.some((requestUrl) => new URL(requestUrl).pathname === '/api/mokelay/list_mokelay_api_jsons')).toBe(true);
+      262 |   await expect(page.getByTestId('api-builder-new')).toHaveCount(0);
+    > 263 |   await expect(page.getByRole('columnheader', { name: '状态' })).toHaveCount(0);
+          |                                                                ^
+      264 |   await expect(page.getByRole('columnheader', { name: '最近编辑' })).toHaveCount(0);
+      265 |   const systemRow = page.getByRole('row', { name: /zeta_system/ });
+      266 |   await expect(systemRow).toBeVisible();
+        at /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/e2e/api-builder.spec.ts:263:64
+
+    Error Context: test-results/api-builder-switches-to-sy-c5746-as-read-only-before-copying-chromium/error-context.md
+
+  2) [chromium] › e2e/api-builder.spec.ts:701:1 › creates an API from a sample, configures response, and dry-runs it 
+
+    Error: locator.click: Error: strict mode violation: getByRole('button', { name: '响应' }) resolved to 3 elements:
+        1) <button data-v-aa8a234c="" class="builder-nav-button mk-form-button">响应</button> aka getByRole('button', { name: '响应', exact: true })
+        2) <button data-v-aa8a234c="" class="builder-palette-button disabled:cursor-not-allowed disabled:opacity-50 mk-form-button">…</button> aka getByRole('button', { name: '验证联邦认证响应 宿主批准 OIDC/SAML' })
+        3) <button data-v-aa8a234c="" class="builder-palette-button disabled:cursor-not-allowed disabled:opacity-50 mk-form-button">…</button> aka getByRole('button', { name: '访问登记的供应商 宿主决定 targetRef' })
+
+    Call log:
+    [2m  - waiting for getByRole('button', { name: '响应' })[22m
+
+
+      727 |   await expect(page.getByRole('heading', { name: '写入用户 Session' })).toBeVisible();
+      728 |
+    > 729 |   await page.getByRole('button', { name: '响应' }).click();
+          |                                                  ^
+      730 |   await expect(page.getByText('响应组装')).toBeVisible();
+      731 |   await expect(page.getByTestId('api-response-terminal-password_false_node')).toBeVisible();
+      732 |   await expect(page.getByTestId('api-response-terminal-set_user_session')).toBeVisible();
+        at /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/e2e/api-builder.spec.ts:729:50
+
+    Error Context: test-results/api-builder-creates-an-API-f4fe0-es-response-and-dry-runs-it-chromium/error-context.md
+
+  2 failed
+    [chromium] › e2e/api-builder.spec.ts:205:1 › switches to system APIs and opens them as read-only before copying 
+    [chromium] › e2e/api-builder.spec.ts:701:1 › creates an API from a sample, configures response, and dry-runs it 
+  33 passed (53.3s)

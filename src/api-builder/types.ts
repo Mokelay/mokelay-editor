@@ -25,7 +25,7 @@ export type CalculateTemplate = {
 
 export type ResponseConfig = Record<string, unknown> | null;
 
-export type ConditionType = 'GE' | 'GT' | 'LE' | 'LT' | 'NEQ' | 'EQ' | 'NOTIN' | 'IN' | 'LIKE';
+export type ConditionType = 'GE' | 'GT' | 'LE' | 'LT' | 'NEQ' | 'EQ' | 'NOTIN' | 'IN' | 'LIKE' | 'STARTSWITH' | 'CONTAINS' | 'ISNULL' | 'NOTNULL';
 export type GroupType = 'AND' | 'OR';
 
 export type LeafCondition = {
@@ -46,6 +46,7 @@ export type Condition = LeafCondition | GroupCondition;
 export type OrderBy = {
   fieldName: string;
   direction?: 'ASC' | 'DESC';
+  nulls?: 'first' | 'last';
 };
 
 export type CascadeDeleteRoot = {
@@ -80,9 +81,27 @@ export type CascadeDeleteLimits = {
 };
 
 export type BlockFunctionName =
+  | 'readCookies'
+  | 'readCookie'
+  | 'setCookie'
+  | 'httpRequest'
+  | 'getObject'
+  | 'putObject'
+  | 'headObject'
+  | 'deleteObject'
+  | 'dnsLookup'
+  | 'callDbFunction'
+  | 'currentTime'
+  | 'secretCrypto'
+  | 'federationCheck'
+  | 'federationAuthorize'
+  | 'federationVerify'
+  | 'verifyTotp'
   | 'list'
+  | 'treeQuery'
   | 'page'
   | 'count'
+  | 'aggregate'
   | 'read'
   | 'delete'
   | 'create'
@@ -100,7 +119,7 @@ export type BlockFunctionName =
   | 'readSession'
   | 'executeFragment';
 
-export type ControllerFunctionName = 'if_controller' | 'switch_controller';
+export type ControllerFunctionName = 'if_controller' | 'switch_controller' | 'for_each_controller';
 
 export type NextBlockUuid = string | null;
 
@@ -147,9 +166,13 @@ export type ExecutableApiBlock = ApiStandardBlock | ApiController;
 export type ApiBlock = StarterBlock | ExecutableApiBlock;
 
 export type ApiJsonCommon = {
+  schemaVersion?: 1 | 2;
+  module?: string;
   uuid: string;
   alias?: string;
   blocks?: ApiBlock[];
+  inputSchema?: Record<string, unknown>;
+  resultSchema?: Record<string, unknown>;
   response?: ResponseConfig;
   responses?: Record<string, ResponseConfig>;
 };
@@ -165,6 +188,8 @@ export type FragmentApiJson = ApiJsonCommon & {
   fragment: true;
   transaction?: {
     datasource: string;
+    mode?: 'join' | 'savepoint' | 'root';
+    rls?: boolean;
     isolationLevel?: 'read committed' | 'repeatable read' | 'serializable';
     retries?: number;
   };

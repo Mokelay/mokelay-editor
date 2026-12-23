@@ -1,0 +1,190 @@
+
+> mokelay-editor@0.0.11 build
+> vue-tsc -b && vite build --config vite.config.ts && node scripts/write-dist-package.mjs
+
+vite v6.4.2 building for production...
+transforming...
+Browserslist: browsers data (caniuse-lite) is 8 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+✓ 2999 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/components/ActionValueEditor.vue is dynamically imported by /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/editorRegistry.ts but also statically imported by /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/components/ActionFormValuesEditor.vue?vue&type=script&setup=true&lang.ts, /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/components/ActionInputField.vue?vue&type=script&setup=true&lang.ts, /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/components/ActionInputsForm.vue?vue&type=script&setup=true&lang.ts, /Users/mokelay/project/mokelay-workspace/submodule/mokelay-editor/src/actions/components/ActionMethodArgumentsEditor.vue?vue&type=script&setup=true&lang.ts, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                                                       1.00 kB │ gzip:   0.45 kB
+dist/assets/ActionFormValuesEditor-C5_Z_UKx.css                                       0.10 kB │ gzip:   0.10 kB
+dist/assets/PageDslEditorBlock-CEBJuRM_.css                                           0.11 kB │ gzip:   0.10 kB
+dist/assets/MFormItemEditor-B_smFF_c.css                                              0.19 kB │ gzip:   0.15 kB
+dist/assets/ActionPageReferenceEditor-BVt3BhqI.css                                    0.26 kB │ gzip:   0.15 kB
+dist/assets/MLocalizedTextEditor-6xMQR-dT.css                                         1.14 kB │ gzip:   0.49 kB
+dist/assets/MLayoutGridEditor-BuXDCXU_.css                                            1.23 kB │ gzip:   0.44 kB
+dist/assets/MFormEditor-DIeX7J-8.css                                                  1.28 kB │ gzip:   0.47 kB
+dist/assets/MAdvanceInputEditor-D-X-pmKj.css                                          2.14 kB │ gzip:   0.68 kB
+dist/assets/MEditorSelector-C5iQijvF.css                                              2.34 kB │ gzip:   0.56 kB
+dist/assets/MBlockPlaygroundEditor-CQusjjpL.css                                       2.74 kB │ gzip:   0.77 kB
+dist/assets/json-editor-C9TzHYAF.css                                                  3.36 kB │ gzip:   0.85 kB
+dist/assets/translationsApi-Dg_mgCnc.css                                              3.92 kB │ gzip:   0.80 kB
+dist/assets/MChartDataEditor-DnK5VkH4.css                                             4.04 kB │ gzip:   0.89 kB
+dist/assets/MFormItemsEditor-5Wp5MFmA.css                                             4.44 kB │ gzip:   0.92 kB
+dist/assets/MTabsConfigEditor-BsrtzkbW.css                                            4.62 kB │ gzip:   1.02 kB
+dist/assets/MActionToolBarEditor-DXWjlanM.css                                         4.80 kB │ gzip:   0.96 kB
+dist/assets/ProcessorConfigDialog-BALawlnX.css                                        4.99 kB │ gzip:   1.17 kB
+dist/assets/MAdvanceTableColumnsEditor-D5YNQ5r7.css                                   5.09 kB │ gzip:   0.97 kB
+dist/assets/MFieldsEditor-1NLTIzMf.css                                                5.93 kB │ gzip:   1.23 kB
+dist/assets/MVariableValueEditor-DhAG6R-3.css                                         5.98 kB │ gzip:   1.43 kB
+dist/assets/vue-flow-DjrIs5xU.css                                                     6.05 kB │ gzip:   1.30 kB
+dist/assets/MActionEditor-BwSzzzw4.css                                                7.14 kB │ gzip:   1.66 kB
+dist/assets/ApiBuilderShell-xj3v25Sn.css                                              9.56 kB │ gzip:   1.51 kB
+dist/assets/MDatasourceEditor-C0Io7Eok.css                                           22.16 kB │ gzip:   3.40 kB
+dist/assets/element-plus-CLuGgbGi.css                                                75.04 kB │ gzip:  10.15 kB
+dist/assets/index-CB35k3Hx.css                                                      115.95 kB │ gzip:  18.62 kB
+dist/assets/editorToolDefinition-BzSiZ_bo.js                                          0.04 kB │ gzip:   0.06 kB
+dist/assets/MFormItemRulesEditor-B_m2mtIh.js                                          0.25 kB │ gzip:   0.19 kB
+dist/assets/MTabs.vue-D4q8Y1h7.js                                                     0.29 kB │ gzip:   0.21 kB
+dist/assets/mFormItemEditorTool-D4rAyzbs.js                                           0.29 kB │ gzip:   0.22 kB
+dist/assets/mJsonTool-Cm8cV0cz.js                                                     0.30 kB │ gzip:   0.25 kB
+dist/assets/mAdvanceInputEditorTool-DFI9_KIG.js                                       0.30 kB │ gzip:   0.23 kB
+dist/assets/mTagEditorTool-D6XoAOzR.js                                                0.31 kB │ gzip:   0.25 kB
+dist/assets/mLinkEditorTool-8uHuoIyL.js                                               0.31 kB │ gzip:   0.25 kB
+dist/assets/mJsonEditorTool-B_ftkZdk.js                                               0.31 kB │ gzip:   0.25 kB
+dist/assets/mInputEditorTool-BJMP9mbd.js                                              0.31 kB │ gzip:   0.25 kB
+dist/assets/mChartEditorTool-XEzXxlKd.js                                              0.31 kB │ gzip:   0.25 kB
+dist/assets/mEmbedEditorTool-CzLKrmIB.js                                              0.31 kB │ gzip:   0.25 kB
+dist/assets/mImageEditorTool-D6wJCKko.js                                              0.31 kB │ gzip:   0.25 kB
+dist/assets/mHeadingEditorTool-DEpQxMZB.js                                            0.31 kB │ gzip:   0.25 kB
+dist/assets/mLayoutPreviewTool-Cw-wlmGk.js                                            0.31 kB │ gzip:   0.26 kB
+dist/assets/mRichTextEditorTool-CEB2Rij9.js                                           0.31 kB │ gzip:   0.26 kB
+dist/assets/mLinkFieldEditorTool-BQ8AIu9F.js                                          0.31 kB │ gzip:   0.25 kB
+dist/assets/mTextFieldEditorTool-D29Fg4FD.js                                          0.31 kB │ gzip:   0.25 kB
+dist/assets/mEmailFieldEditorTool-DbyA3N9f.js                                         0.31 kB │ gzip:   0.25 kB
+dist/assets/mPhoneFieldEditorTool-BmigyaXP.js                                         0.31 kB │ gzip:   0.25 kB
+dist/assets/mRecordListEditorTool-EguA_3_o.js                                         0.31 kB │ gzip:   0.25 kB
+dist/assets/mResultPageEditorTool-ZRJ7OdTI.js                                         0.31 kB │ gzip:   0.26 kB
+dist/assets/mDividerLineEditorTool-Cdsk1VOD.js                                        0.32 kB │ gzip:   0.26 kB
+dist/assets/mMatrixFieldEditorTool-Co7t7-hd.js                                        0.32 kB │ gzip:   0.25 kB
+dist/assets/mRatingFieldEditorTool-C65W1kGF.js                                        0.32 kB │ gzip:   0.26 kB
+dist/assets/mThankYouPageEditorTool-CBi-nskI.js                                       0.32 kB │ gzip:   0.26 kB
+dist/assets/mUploadImportEditorTool-B7tNlYQa.js                                       0.32 kB │ gzip:   0.26 kB
+dist/assets/mActionToolbarEditorTool-D-6MOPvz.js                                      0.32 kB │ gzip:   0.26 kB
+dist/assets/mTextareaFieldEditorTool-CB0g9BZL.js                                      0.32 kB │ gzip:   0.25 kB
+dist/assets/mActionCardListEditorTool-Bw-HrTQg.js                                     0.32 kB │ gzip:   0.26 kB
+dist/assets/mDateRangeFieldEditorTool-CSATUpMp.js                                     0.32 kB │ gzip:   0.26 kB
+dist/assets/mFileUploadFieldEditorTool-hfWpkEV7.js                                    0.32 kB │ gzip:   0.26 kB
+dist/assets/mRadioGroupFieldEditorTool-B-s3EJ0k.js                                    0.32 kB │ gzip:   0.26 kB
+dist/assets/mImageChoiceFieldEditorTool-DXHXdSC3.js                                   0.32 kB │ gzip:   0.26 kB
+dist/assets/mLinearScaleFieldEditorTool-DSz6gpr4.js                                   0.32 kB │ gzip:   0.26 kB
+dist/assets/mCheckboxGroupFieldEditorTool-yDo5XIzI.js                                 0.32 kB │ gzip:   0.26 kB
+dist/assets/MPageState.vue-B6F2eGlg.js                                                0.34 kB │ gzip:   0.24 kB
+dist/assets/mPageEditorTool-QW42WpYY.js                                               0.35 kB │ gzip:   0.24 kB
+dist/assets/methodArguments-Dr349qHQ.js                                               0.35 kB │ gzip:   0.23 kB
+dist/assets/MAdvanceTable.vue-B6viXKOW.js                                             0.40 kB │ gzip:   0.26 kB
+dist/assets/MActionToolbar.vue-BEz6BUU-.js                                            0.40 kB │ gzip:   0.26 kB
+dist/assets/MLayoutGrid.vue-B_bRdESY.js                                               0.41 kB │ gzip:   0.27 kB
+dist/assets/mLayoutGridEditorTool-BmxZwbuy.js                                         0.47 kB │ gzip:   0.34 kB
+dist/assets/mPageStateTool-ZK3uTdv4.js                                                0.49 kB │ gzip:   0.35 kB
+dist/assets/mTabsEditorTool-CneQQlGm.js                                               0.49 kB │ gzip:   0.34 kB
+dist/assets/mEditorSelectorEditorTool-BsFE06cZ.js                                     0.54 kB │ gzip:   0.34 kB
+dist/assets/mButtonEditorTool-BM4OzmJA.js                                             0.56 kB │ gzip:   0.34 kB
+dist/assets/MDividerLine.vue-LoSQZVRh.js                                              0.56 kB │ gzip:   0.38 kB
+dist/assets/mSelectFieldEditorTool-Drwu8ZKg.js                                        0.59 kB │ gzip:   0.33 kB
+dist/assets/mFormEditorTool-LYsQ3CqZ.js                                               0.62 kB │ gzip:   0.40 kB
+dist/assets/ActionTargetEditor-CUd3H8J8.js                                            0.67 kB │ gzip:   0.38 kB
+dist/assets/ActionMethodArgumentsEditor-jCS38cjO.js                                   0.67 kB │ gzip:   0.38 kB
+dist/assets/MEmbed.vue-CdoBjC_d.js                                                    0.84 kB │ gzip:   0.54 kB
+dist/assets/MRichText.vue-COv_BMDl.js                                                 0.87 kB │ gzip:   0.57 kB
+dist/assets/MImage.vue-Bqh7zauN.js                                                    0.90 kB │ gzip:   0.56 kB
+dist/assets/MThankYouPage.vue-D-x_W0iS.js                                             0.91 kB │ gzip:   0.59 kB
+dist/assets/mAdvanceTableEditorTool-tDSQGcFL.js                                       0.92 kB │ gzip:   0.48 kB
+dist/assets/mFormItemProps-DBRiPe-0.js                                                0.96 kB │ gzip:   0.50 kB
+dist/assets/MResultPage.vue-CHZ8l_IU.js                                               0.97 kB │ gzip:   0.60 kB
+dist/assets/mFormItemTools-lT9K9kbF.js                                                1.03 kB │ gzip:   0.57 kB
+dist/assets/PageDslEditorBlock-CcMROKLh.js                                            1.10 kB │ gzip:   0.65 kB
+dist/assets/MTopNav2.vue-CEAWKvha.js                                                  1.11 kB │ gzip:   0.54 kB
+dist/assets/NotFoundPage-BgEfulQH.js                                                  1.17 kB │ gzip:   0.61 kB
+dist/assets/MTextField.vue-CQ1x9I4q.js                                                1.23 kB │ gzip:   0.71 kB
+dist/assets/MPhoneField.vue-D0BocJml.js                                               1.23 kB │ gzip:   0.69 kB
+dist/assets/MLinkField.vue-DJZKz9jb.js                                                1.23 kB │ gzip:   0.69 kB
+dist/assets/MEmailField.vue-D9N25Wts.js                                               1.24 kB │ gzip:   0.69 kB
+dist/assets/MHeading.vue-CEDEqDfI.js                                                  1.25 kB │ gzip:   0.73 kB
+dist/assets/inputContext-3mziSYHM.js                                                  1.31 kB │ gzip:   0.82 kB
+dist/assets/MFileUploadField.vue-DA3SzVfx.js                                          1.36 kB │ gzip:   0.73 kB
+dist/assets/MAdvanceInput.vue-DVFF9Beh.js                                             1.43 kB │ gzip:   0.78 kB
+dist/assets/MRatingField.vue-Dbch-vma.js                                              1.44 kB │ gzip:   0.80 kB
+dist/assets/MLinearScaleField.vue-BuklNDxV.js                                         1.66 kB │ gzip:   0.91 kB
+dist/assets/MRadioGroupField.vue-8B7jyopa.js                                          1.73 kB │ gzip:   0.95 kB
+dist/assets/MLayoutPreview.vue-Dd2Ylrxc.js                                            1.75 kB │ gzip:   0.98 kB
+dist/assets/MCheckboxGroupField.vue-C7-99fif.js                                       1.84 kB │ gzip:   1.01 kB
+dist/assets/advanceTableColumns-Cgu6ruOa.js                                           1.91 kB │ gzip:   0.88 kB
+dist/assets/MWebTopNav.vue-BsAEvxql.js                                                1.95 kB │ gzip:   0.92 kB
+dist/assets/MTextareaField.vue-Dw_2seiE.js                                            2.04 kB │ gzip:   1.03 kB
+dist/assets/MFormItem.vue-CYla6LBJ.js                                                 2.10 kB │ gzip:   1.02 kB
+dist/assets/TopNavAction.vue-obw4PW1q.js                                              2.13 kB │ gzip:   0.72 kB
+dist/assets/MImageChoiceField.vue-KzJejmwf.js                                         2.13 kB │ gzip:   1.10 kB
+dist/assets/MMatrixField.vue-B5wtGztG.js                                              2.13 kB │ gzip:   1.09 kB
+dist/assets/ActionFormValuesEditor-CCssu9Pl.js                                        2.16 kB │ gzip:   1.22 kB
+dist/assets/MSelectField.vue-B4x-v9yT.js                                              2.42 kB │ gzip:   1.17 kB
+dist/assets/mFormRuntime-BjUHEfdg.js                                                  2.64 kB │ gzip:   1.10 kB
+dist/assets/MDateRangeField.vue-BP-09XqT.js                                           2.72 kB │ gzip:   1.40 kB
+dist/assets/MFormItemEditor-AyFwaoiA.js                                               2.86 kB │ gzip:   1.23 kB
+dist/assets/MSiteTopNav.vue-G_ZZ0aFl.js                                               3.00 kB │ gzip:   1.26 kB
+dist/assets/MChart.vue-RwT8wF7o.js                                                    3.77 kB │ gzip:   1.78 kB
+dist/assets/MLocalizedTextEditor-DWyQFZJG.js                                          3.96 kB │ gzip:   1.30 kB
+dist/assets/localizedParagraphTool-VXupNnd9.js                                        4.50 kB │ gzip:   1.86 kB
+dist/assets/MActionCardList.vue-DO9keLu6.js                                           4.58 kB │ gzip:   1.97 kB
+dist/assets/MFormItemRulesEditor.vue_vue_type_script_setup_true_lang-CRgv-thl.js      4.92 kB │ gzip:   2.01 kB
+dist/assets/MJsonEditor.vue-Bkhpbjhl.js                                               4.95 kB │ gzip:   2.01 kB
+dist/assets/MLayoutGrid2.vue-pG7rq0rE.js                                              5.26 kB │ gzip:   2.18 kB
+dist/assets/MPageState2.vue-CFubYHrF.js                                               5.45 kB │ gzip:   2.09 kB
+dist/assets/MRecordList.vue-BJ_abMri.js                                               5.61 kB │ gzip:   2.19 kB
+dist/assets/MEditorSelector-CmHV-jy1.js                                               5.80 kB │ gzip:   2.40 kB
+dist/assets/MTabs2.vue-C2552ssg.js                                                    6.21 kB │ gzip:   2.62 kB
+dist/assets/MActionToolbar2.vue-D0uByLDm.js                                           6.27 kB │ gzip:   2.59 kB
+dist/assets/ActionPageReferenceEditor-BJ2l88Qr.js                                     6.95 kB │ gzip:   2.95 kB
+dist/assets/MJson.vue-DZPHaiyH.js                                                     7.26 kB │ gzip:   3.13 kB
+dist/assets/MPageEditor-BswJP_24.js                                                   7.51 kB │ gzip:   3.10 kB
+dist/assets/MLayoutGridEditor-C9DZXDvI.js                                             7.55 kB │ gzip:   3.02 kB
+dist/assets/MEditorTopNav.vue-CZH6sJA2.js                                             7.62 kB │ gzip:   2.77 kB
+dist/assets/PreviewPanel-CRnkdK_b.js                                                  7.82 kB │ gzip:   2.60 kB
+dist/assets/MBlockPlaygroundEditor-CCc7yepa.js                                       10.59 kB │ gzip:   3.52 kB
+dist/assets/MFormItemsEditor-53FdvHDA.js                                             10.62 kB │ gzip:   3.24 kB
+dist/assets/MAdvanceInputEditor-CX4iLuS3.js                                          10.69 kB │ gzip:   3.76 kB
+dist/assets/MForm.vue-sg6ldfby.js                                                    10.74 kB │ gzip:   4.22 kB
+dist/assets/blockEventsDialog-CSuqH58M.js                                            11.36 kB │ gzip:   4.10 kB
+dist/assets/MAdvanceTableColumnsEditor-BVHLuajy.js                                   11.91 kB │ gzip:   3.05 kB
+dist/assets/MInternalAdminShell.vue-0qD8vCfj.js                                      12.94 kB │ gzip:   3.86 kB
+dist/assets/MActionToolBarEditor-DoiWnLE2.js                                         13.03 kB │ gzip:   3.44 kB
+dist/assets/MChartDataEditor-C5QD8vzu.js                                             14.12 kB │ gzip:   4.32 kB
+dist/assets/MUploadImport.vue-C_ML7wju.js                                            14.12 kB │ gzip:   5.33 kB
+dist/assets/MAdvanceTable2.vue-Lbf4v4q8.js                                           14.24 kB │ gzip:   4.80 kB
+dist/assets/MTabsConfigEditor-D9V9fGcd.js                                            16.91 kB │ gzip:   5.44 kB
+dist/assets/MFieldsEditor-CBSBI5qo.js                                                17.29 kB │ gzip:   4.91 kB
+dist/assets/MFormEditor-W-NMmObZ.js                                                  18.31 kB │ gzip:   6.10 kB
+dist/assets/vanilla-picker-l5rcX3cq.js                                               18.81 kB │ gzip:   6.75 kB
+dist/assets/EditorToolFactory-B1IaEFcY.js                                            20.54 kB │ gzip:   5.88 kB
+dist/assets/ProcessorConfigDialog-liCe1x2O.js                                        21.01 kB │ gzip:   5.45 kB
+dist/assets/editorComponentRegistry-BGfvJ-cj.js                                      21.08 kB │ gzip:   4.15 kB
+dist/assets/qrcode-CVs-ImMB.js                                                       25.34 kB │ gzip:   9.80 kB
+dist/assets/MVariableValueEditor-C8RRnCKC.js                                         27.35 kB │ gzip:   7.61 kB
+dist/assets/translationsApi-CM4QIvXo.js                                              30.81 kB │ gzip:   9.08 kB
+dist/assets/apisApi-Cu1dRnFg.js                                                      31.09 kB │ gzip:  10.24 kB
+dist/assets/MDatasourceEditor-5_0-jnjz.js                                            50.93 kB │ gzip:  12.18 kB
+dist/assets/MActionEditor-hNa305Gr.js                                                74.90 kB │ gzip:  21.33 kB
+dist/assets/vue-flow-CSm3VRBJ.js                                                    157.29 kB │ gzip:  50.88 kB
+dist/assets/zrender-DmB_Z5wm.js                                                     175.17 kB │ gzip:  58.01 kB
+dist/assets/ApiBuilderShell-CJzb-L-8.js                                             290.29 kB │ gzip:  81.78 kB
+dist/assets/element-plus-DKiXtHQ5.js                                                322.75 kB │ gzip: 110.15 kB
+dist/assets/editorjs-C9yNIdKP.js                                                    349.65 kB │ gzip:  94.84 kB
+dist/assets/echarts-B93jett9.js                                                     373.40 kB │ gzip: 126.99 kB
+dist/assets/index-XfwdM4us.js                                                       389.29 kB │ gzip: 126.26 kB
+dist/assets/clientBlockToolMetadata-B0KSQHrK.js                                     789.02 kB │ gzip: 132.36 kB
+dist/assets/json-editor-wBt0QFj2.js                                               1,149.39 kB │ gzip: 345.58 kB
+
+(!) Some chunks are larger than 1050 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 16.27s
+Wrote dist/package.json for mokelay-editor@0.0.11
+Wrote dist/404.html for SPA fallback

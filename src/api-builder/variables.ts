@@ -6,7 +6,7 @@ import {
   isStandardBlock,
   supportedOutputKeys
 } from '@/api-builder/registry';
-import type { ApiJson, VariableOption } from '@/api-builder/types';
+import type { ApiJson, ApiStandardBlock, ApiController, VariableOption } from '@/api-builder/types';
 
 export function buildVariableOptions(apiJson: ApiJson, beforeBlockUuid?: string): VariableOption[] {
   const options: VariableOption[] = [];
@@ -40,7 +40,7 @@ export function buildVariableOptions(apiJson: ApiJson, beforeBlockUuid?: string)
       break;
     }
 
-    const outputKeys = block.outputs?.length
+    const outputKeys = isStandardBlock(block) && block.outputs?.length
       ? block.outputs.map(declarationKey)
       : supportedOutputKeys(block.functionName);
 
@@ -94,6 +94,12 @@ export function buildVariableOptions(apiJson: ApiJson, beforeBlockUuid?: string)
     source: 'system'
   });
 
+  if (apiJson.schemaVersion === 2) {
+    for (const path of ['subject.tenantId', 'subject.memberId', 'subject.partition', 'operator.id', 'operator.policy', 'staff.issuer', 'staff.subject', 'staff.sessionId', 'staff.tokenId', 'staff.authTime', 'staff.mfaAt', 'staff.expiresAt', 'staff.scopes', 'service.id', 'service.authentication', 'service.binding', 'service.providers', 'service.provider', 'job.publicId', 'job.kind', 'job.owner', 'job.token', 'job.attempt', 'job.workerRole', 'job.phase', 'requestSource.ip', 'browser.id', 'browser.publicId', 'traceId', 'identity.tenantId', 'identity.memberId', 'identity.memberPublicId', 'identity.accountId', 'error.code', 'error.message', 'iteration.item', 'iteration.index']) {
+      options.push({ id: `context-${path}`, label: path, path, source: 'system' });
+    }
+  }
+
   return options;
 }
 
@@ -108,7 +114,7 @@ function orderedReachableBlocks(apiJson: ApiJson) {
   const starter = blocks.find(isStarterBlock);
   const executableBlocks = blocks.filter(isStandardBlock);
   const blockMap = new Map(blocks.filter((block) => !isStarterBlock(block)).map((block) => [block.uuid, block]));
-  const ordered: typeof executableBlocks = [];
+  const ordered: Array<ApiStandardBlock | ApiController> = [];
   const visited = new Set<string>();
 
   const visit = (uuid: string | null | undefined) => {
@@ -125,6 +131,7 @@ function orderedReachableBlocks(apiJson: ApiJson) {
     }
 
     if (isControllerBlock(block)) {
+      if (block.functionName === 'for_each_controller') ordered.push(block);
       for (const node of block.nodes) {
         visit(node.nextBlock);
       }

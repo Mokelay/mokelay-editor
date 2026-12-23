@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+
+test.use({ locale: 'zh-CN' });
 import {
   resetEditor,
   type MockMokelayApi,
@@ -10,7 +12,7 @@ import {
 
 const serverRoot = resolve(process.cwd(), '../mokelay-server/server/assets');
 const apiPageUuids = [
-  'apis',
+  'app',
   'mokelay_apis_user_tabs_page',
   'mokelay_apis_user_page',
   'mokelay_apis_user_fragment_page',
@@ -88,7 +90,8 @@ test('renders user API and Fragment lists without the relocated system tab', asy
     source: 'system'
   });
   const apiState = await resetEditor(page, {
-    initialRoute: '/#/apis',
+    initialRoute: '/#/app?uuid=mokelay',
+    apps: [{id:1,uuid:'mokelay',alias:'Mokelay',description:'API regression'}],
     systemPages: apiPageUuids.map(readSystemPage),
     systemLayouts: [readSystemLayout('mokelay_layout')],
     apis: [userApi, userFragment],
@@ -121,7 +124,7 @@ test('renders user API and Fragment lists without the relocated system tab', asy
   await expect.poll(async () => {
     const [buttonBox, tableBox] = await Promise.all([
       createApiButton.boundingBox(),
-      page.getByRole('table').boundingBox()
+      page.getByRole('table').filter({has: page.getByRole('cell',{name:'用户 API 记录'})}).boundingBox()
     ]);
     return buttonBox && tableBox
       ? tableBox.y - (buttonBox.y + buttonBox.height)
@@ -168,7 +171,8 @@ test('selects user Page DSL tabs from fragment query combinations', async ({ pag
     source: 'system'
   });
   await resetEditor(page, {
-    initialRoute: '/#/apis',
+    initialRoute: '/#/app?uuid=mokelay',
+    apps: [{id:1,uuid:'mokelay',alias:'Mokelay',description:'API regression'}],
     systemPages: apiPageUuids.map(readSystemPage),
     systemLayouts: [readSystemLayout('mokelay_layout')],
     apis: [userApi, userFragment],
@@ -179,13 +183,13 @@ test('selects user Page DSL tabs from fragment query combinations', async ({ pag
 
   const cases = [
     {
-      url: '/#/apis',
+      url: '/#/app?uuid=mokelay',
       sourceTab: 'user-create',
       typeTab: 'user-api',
       rowName: '用户 API 记录'
     },
     {
-      url: '/#/apis?fragment=true',
+      url: '/#/app?uuid=mokelay&fragment=true',
       sourceTab: 'user-create',
       typeTab: 'user-fragment',
       rowName: '用户 Fragment 记录'
@@ -202,7 +206,8 @@ test('selects user Page DSL tabs from fragment query combinations', async ({ pag
 
 test('reuses one trimmed UUID when creating a Fragment from the Page DSL dialog', async ({ page }) => {
   const apiState = await resetEditor(page, {
-    initialRoute: '/#/apis',
+    initialRoute: '/#/app?uuid=mokelay',
+    apps: [{id:1,uuid:'mokelay',alias:'Mokelay',description:'API regression'}],
     systemPages: apiPageUuids.map(readSystemPage),
     systemLayouts: [readSystemLayout('mokelay_layout')],
     seedDefaultPage: false
@@ -222,5 +227,5 @@ test('reuses one trimmed UUID when creating a Fragment from the Page DSL dialog'
     uuid: 'fragment_trimmed_uuid',
     fragment: true
   });
-  await expect(page).toHaveURL(/#\/apis\/fragment_trimmed_uuid\?fragment=true$/);
+  await expect(page).toHaveURL(/#\/apis\/fragment_trimmed_uuid\?fragment=true&appUuid=mokelay$/);
 });

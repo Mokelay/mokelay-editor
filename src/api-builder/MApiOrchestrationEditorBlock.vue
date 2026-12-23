@@ -1,4 +1,12 @@
 <script setup lang="ts">
+import ApiFragmentWriteScopeInputs from './ApiFragmentWriteScopeInputs.vue';
+
+import ApiStructuredProcessorEditor from './ApiStructuredProcessorEditor.vue';
+import ApiDnsInputs from './ApiDnsInputs.vue';
+import ApiObjectReadInputs from './ApiObjectReadInputs.vue';
+import ApiTotpInputs from './ApiTotpInputs.vue';
+import ApiFederationInputs from './ApiFederationInputs.vue';
+import ApiCookieInputs from './ApiCookieInputs.vue';
 import { computed, ref, watch } from 'vue';
 import {
   MarkerType,
@@ -10,6 +18,7 @@ import {
 import '@vue-flow/core/dist/style.css';
 import '@vue-flow/core/dist/theme-default.css';
 import MApiOrchestrationFlowCanvas from '@/api-builder/MApiOrchestrationFlowCanvas.vue';
+import ApiJsonSchemaEditor from '@/api-builder/ApiJsonSchemaEditor.vue';
 import { runDryApiTest, createRequestSnapshot } from '@/api-builder/dryRun';
 import {
   blockDefinitions,
@@ -92,12 +101,18 @@ watch(
 const readonly = computed(() => props.mode === 'readonly');
 const apiJson = computed(() => generateApiJson(localDraft.value));
 const fragment = computed(() => isFragmentApiJson(localDraft.value.apiJson));
+const fragmentTransaction = computed(() => isFragmentApiJson(localDraft.value.apiJson) ? localDraft.value.apiJson.transaction : undefined);
+function changeTransactionMode(value: string) {
+  if (readonly.value || !isFragmentApiJson(localDraft.value.apiJson) || !localDraft.value.apiJson.transaction || !['join', 'savepoint', 'root'].includes(value)) return;
+  localDraft.value.apiJson.transaction.mode = value as 'join' | 'savepoint' | 'root';
+  emitChange();
+}
 const executableBlocks = computed(() => (localDraft.value.apiJson.blocks ?? [])
   .filter((block): block is ExecutableApiBlock => !isStarterBlock(block)));
 const starter = computed(() => (localDraft.value.apiJson.blocks ?? []).find(isStarterBlock) ?? null);
 const selectedBlock = computed(() => executableBlocks.value.find((block) => block.uuid === selection.value) ?? null);
 const issues = computed(() => validateApiJson(apiJson.value));
-const palette = computed(() => blockDefinitions.filter((definition) => !fragment.value || definition.functionName !== 'executeFragment'));
+const palette = computed(() => blockDefinitions.filter((definition) => !fragment.value || localDraft.value.apiJson.schemaVersion === 2 || definition.functionName !== 'executeFragment'));
 const responseTerminals = computed(() => collectResponseTerminals(localDraft.value.apiJson));
 const usesTerminalResponses = computed(() => Boolean(localDraft.value.apiJson.responses) || responseTerminals.value.length > 1);
 const nodes = computed<Node[]>(() => {
@@ -166,7 +181,7 @@ function edge(source: string, target: string, sourceHandle = 'next', errorEdge =
 }
 
 function addStep(functionName: BlockFunctionName) {
-  if (readonly.value || (fragment.value && functionName === 'executeFragment')) return;
+  if (readonly.value || (fragment.value && localDraft.value.apiJson.schemaVersion !== 2 && functionName === 'executeFragment')) return;
   const block = createBlock(functionName, undefined, undefined, localDraft.value.apiJson);
   localDraft.value.apiJson.blocks = [...(localDraft.value.apiJson.blocks ?? []), block];
   const previousTerminal = appendLinear(block.uuid);
@@ -453,6 +468,26 @@ function updateBlockJson(value: string) {
   }
 }
 
+function updateFragmentReadScope(value: string) {
+  if (!selectedBlock.value || readonly.value) return;
+  const inputs = selectedBlock.value.inputs ??= {};
+  try {
+    if (!value.trim()) delete inputs.readScope;
+    else inputs.readScope = JSON.parse(value);
+    jsonError.value = ''; emitChange();
+  } catch { jsonError.value = '只读对象范围必须为 JSON 对象。'; }
+}
+
+function updateFragmentRouting(value: string) {
+  if (!selectedBlock.value || readonly.value) return;
+  const inputs = selectedBlock.value.inputs ??= {};
+  try {
+    if (!value.trim()) delete inputs.routing;
+    else inputs.routing = JSON.parse(value);
+    jsonError.value = ''; emitChange();
+  } catch { jsonError.value = '预认证路由必须为 JSON 对象。'; }
+}
+
 function updateControllerInputs(value: string) {
   if (!selectedBlock.value || !isControllerBlock(selectedBlock.value) || readonly.value) return;
   try {
@@ -727,6 +762,7 @@ defineExpose({ flush, flowId });
         </div>
         <button class="editor-button mk-form-button" @click="fitView({ padding: 0.2 })">适应画布</button>
       </div>
+      <label v-if="fragmentTransaction" class="mb-2 mk-form-field"><span>Fragment 事务模式</span><select data-testid="fragment-transaction-mode-embedded" class="editor-input mk-form-control" :value="fragmentTransaction.mode ?? 'join'" :disabled="readonly" @change="changeTransactionMode(($event.target as HTMLSelectElement).value)"><option value="join">加入父事务</option><option value="savepoint">SAVEPOINT（需要父事务）</option><option value="root">独立开启（拒绝父事务）</option></select></label>
       <MApiOrchestrationFlowCanvas
         class="h-[530px]"
         :flow-id="flowId"
@@ -758,8 +794,12 @@ defineExpose({ flush, flowId });
                   <span>{{ getProcessorDefinition(processorName(processor))?.title || processorName(processor) }}</span>
                   <button class="text-rose-600 mk-form-button" :disabled="readonly" @click="removeProcessor(params(), index, processorIndex)">删除</button>
                 </div>
+                <fieldset v-if="typeof processor !== 'string' && processor.processor === 'schema_check'" :disabled="readonly">
+                  <ApiJsonSchemaEditor :model-value="processor.param" @update:model-value="updateProcessorParam(params(), index, processorIndex, JSON.stringify($event))" />
+                </fieldset>
+                <fieldset v-else-if="typeof processor !== 'string' && ['crdt_reset', 'content_text_projection', 'text_match', 'array_join', 'time_range', 'recurrence_expand', 'integer_add', 'array_slice', 'csv_parse', 'compare', 'url_query', 'datetime_diff', 'url_path', 'binary_codec', 'datetime_normalize', 'regex', 'policy_evaluate', 'array_sort', 'array_map', 'array_filter', 'array_unique', 'array_flatten', 'range_merge', 'tree_inspect', 'tree_reindex', 'tree_patch', 'string_slice', 'hash_make', 'hash_check', 'number_check'].includes(processor.processor)" :disabled="readonly"><ApiStructuredProcessorEditor :name="processor.processor" :model-value="processor.param" @update:model-value="updateProcessorParam(params(), index, processorIndex, JSON.stringify($event))" /></fieldset>
                 <input
-                  v-if="typeof processor !== 'string'"
+                  v-else-if="typeof processor !== 'string'"
                   class="editor-input mt-1 mk-form-control"
                   :value="JSON.stringify(processor.param)"
                   :disabled="readonly"
@@ -791,8 +831,12 @@ defineExpose({ flush, flowId });
                     <span>{{ getProcessorDefinition(processorName(processor))?.title || processorName(processor) }}</span>
                     <button class="text-rose-600 mk-form-button" :disabled="readonly" @click="removeProcessor(requestParams(location.value), index, processorIndex)">删除</button>
                   </div>
+                  <fieldset v-if="typeof processor !== 'string' && processor.processor === 'schema_check'" :disabled="readonly">
+                    <ApiJsonSchemaEditor :model-value="processor.param" @update:model-value="updateProcessorParam(requestParams(location.value), index, processorIndex, JSON.stringify($event))" />
+                  </fieldset>
+                  <fieldset v-else-if="typeof processor !== 'string' && ['crdt_reset', 'content_text_projection', 'text_match', 'array_join', 'time_range', 'recurrence_expand', 'integer_add', 'array_slice', 'csv_parse', 'compare', 'url_query', 'datetime_diff', 'url_path', 'binary_codec', 'datetime_normalize', 'regex', 'policy_evaluate', 'array_sort', 'array_map', 'array_filter', 'array_unique', 'array_flatten', 'range_merge', 'tree_inspect', 'tree_reindex', 'tree_patch', 'string_slice', 'hash_make', 'hash_check', 'number_check'].includes(processor.processor)" :disabled="readonly"><ApiStructuredProcessorEditor :name="processor.processor" :model-value="processor.param" @update:model-value="updateProcessorParam(requestParams(location.value), index, processorIndex, JSON.stringify($event))" /></fieldset>
                   <input
-                    v-if="typeof processor !== 'string'"
+                    v-else-if="typeof processor !== 'string'"
                     class="editor-input mt-1 mk-form-control"
                     :value="JSON.stringify(processor.param)"
                     :disabled="readonly"
@@ -858,9 +902,23 @@ defineExpose({ flush, flowId });
               outputs
               <textarea class="editor-input mt-1 mk-form-control" :value="JSON.stringify(selectedBlock.outputs ?? null, null, 2)" :disabled="readonly" @input="updateDeclaredOutputs(($event.target as HTMLTextAreaElement).value)" />
             </label>
+              <ApiCookieInputs v-if="selectedBlock.functionName === 'readCookies' || selectedBlock.functionName === 'readCookie' || selectedBlock.functionName === 'setCookie'" :mode="selectedBlock.functionName" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
+              <ApiFederationInputs v-if="['federationCheck', 'federationAuthorize', 'federationVerify'].includes(selectedBlock.functionName ?? '')" :function-name="selectedBlock.functionName ?? ''" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
+              <ApiDnsInputs v-if="selectedBlock.functionName === 'dnsLookup'" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
+              <ApiObjectReadInputs v-if="['getObject', 'putObject', 'headObject', 'deleteObject'].includes(selectedBlock.functionName)" :operation="selectedBlock.functionName" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
+              <ApiTotpInputs v-if="selectedBlock.functionName === 'verifyTotp'" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
             <label class="mt-2 mk-form-field">
               inputs
               <textarea class="editor-input mt-1 mk-form-control" :value="JSON.stringify(selectedBlock.inputs ?? {}, null, 2)" :disabled="readonly" @input="updateBlockJson(($event.target as HTMLTextAreaElement).value)" />
+            </label>
+            <ApiFragmentWriteScopeInputs v-if="selectedBlock.functionName === 'executeFragment' && apiJson.schemaVersion === 2" :model-value="selectedBlock.inputs ?? {}" :readonly="readonly" @update:model-value="value => updateBlockJson(JSON.stringify(value))" />
+            <label v-if="selectedBlock.functionName === 'executeFragment' && apiJson.schemaVersion === 2" class="mt-2 mk-form-field">
+              只读对象范围（可选，宿主固定解析器与数据权限）
+              <textarea data-testid="fragment-read-scope-embedded" class="editor-input mt-1 mk-form-control" :value="selectedBlock.inputs?.readScope ? JSON.stringify(selectedBlock.inputs.readScope, null, 2) : ''" :disabled="readonly" @input="updateFragmentReadScope(($event.target as HTMLTextAreaElement).value)" />
+            </label>
+            <label v-if="selectedBlock.functionName === 'executeFragment' && apiJson.schemaVersion === 2" class="mt-2 mk-form-field">
+              预认证路由（可选，宿主需授权）
+              <textarea data-testid="fragment-routing-embedded" class="editor-input mt-1 mk-form-control" :value="selectedBlock.inputs?.routing ? JSON.stringify(selectedBlock.inputs?.routing, null, 2) : ''" :disabled="readonly" @input="updateFragmentRouting(($event.target as HTMLTextAreaElement).value)" />
             </label>
           </template>
           <button class="mt-3 text-rose-600 mk-form-button" :disabled="readonly" @click="removeSelected">删除步骤</button>

@@ -1,3 +1,21 @@
+import { validateRangeMergeOptions } from './generated/rangeMerge';
+import { prepareTreeInspection, prepareTreePatch } from './generated/treeInspection';
+import {collectionArguments, collectionParamArguments, collectionLimits, type BoundedCollectionProcessor} from './generated/collectionBudget';
+import { objectOperationInputError, objectWriteInputError } from './generated/objectOperationContract';
+import { validateTextMatchOptions } from './generated/textMatch';
+import { validateArrayJoinOptions } from './generated/arrayJoin';
+import { createBatchError } from './generated/createContract';
+import { validateTimeRangeOptions } from './generated/timeRange';
+import { validateRecurrenceOptions } from './generated/recurrenceEngine';
+import { validateDatetimeOptions } from './generated/normalizedTime';
+import { validateIntegerAddArgument } from './generated/integerSum';
+import { validateArrayWindowArgs } from './generated/arrayWindow';
+import { objectReadInputError } from './generated/objectReadContract';
+import { updateMutationError } from './generated/updateContract';
+import { prepareArrayProjection } from './generated/arrayProjection';
+import { validateObjectMergeArguments } from './generated/objectComposition';
+import { validateCsvOptions } from './generated/csvParser';
+import { aggregateSelectionError } from './generated/aggregateContract';
 import {
   collectResponseTerminals,
   declarationKey,
@@ -8,6 +26,8 @@ import {
   isStandardBlock,
   isStarterBlock,
   processorName,
+  processorDefinitions,
+  conditionTypes as conditionDefinitions,
   supportedOutputKeys
 } from '@/api-builder/registry';
 import type {
@@ -24,29 +44,8 @@ const apiUuidPattern = /^[A-Za-z0-9_-]{1,128}$/;
 const datasourcePattern = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const cascadeConfigKeyPattern = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
 const methods = new Set(['GET', 'POST']);
-const conditionTypes = new Set(['GE', 'GT', 'LE', 'LT', 'NEQ', 'EQ', 'NOTIN', 'IN', 'LIKE']);
-const processorNames = new Set([
-  'trim',
-  'is_not_null',
-  'is_null',
-  'not_null',
-  'email_check',
-  'number_check',
-  'decimal_fixed',
-  'integer_add',
-  'eq',
-  'equals',
-  'default_value',
-  'env_value',
-  'api_json_when_published',
-  'boolean_value',
-  'min',
-  'max',
-  'regex',
-  'string_array_check',
-  'hash_make',
-  'hash_check'
-]);
+const conditionTypes = new Set<string>(conditionDefinitions.map(condition => condition.value));
+const processorNames = new Set(processorDefinitions.map(processor => processor.name));
 
 export function validateApiJson(apiJson: ApiJson): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
@@ -64,6 +63,8 @@ export function validateApiJson(apiJson: ApiJson): ValidationIssue[] {
   } else if (!apiUuidPattern.test(apiJson.uuid)) {
     add('error', 'API 标识只能包含字母、数字、下划线和连字符，长度 1-128。', 'api');
   }
+  if (apiJson.schemaVersion !== undefined && apiJson.schemaVersion !== 1 && apiJson.schemaVersion !== 2) add('error', '不支持的 DSL 版本。', 'api');
+  if (apiJson.schemaVersion === 2 && !/^[a-z][a-z0-9_-]{0,63}$/.test(apiJson.module ?? '')) add('error', 'DSL v2 必须声明所属模块。', 'api');
 
   if (isFragmentApiJson(apiJson)) {
     if ('method' in apiJson || 'request' in apiJson) {
@@ -73,6 +74,8 @@ export function validateApiJson(apiJson: ApiJson): ValidationIssue[] {
       const tx = apiJson.transaction;
       if (!isRecord(tx) || typeof tx.datasource !== 'string' || !datasourcePattern.test(tx.datasource)
         || (tx.isolationLevel !== undefined && !['read committed', 'repeatable read', 'serializable'].includes(tx.isolationLevel))
+        || (tx.mode !== undefined && !['join', 'savepoint', 'root'].includes(tx.mode))
+        || (tx.rls !== undefined && typeof tx.rls !== 'boolean')
         || (tx.retries !== undefined && (!Number.isInteger(tx.retries) || tx.retries < 0 || tx.retries > 10))) {
         add('error', 'Fragment 事务的数据源、隔离级别或重试次数无效。', 'api');
       }
@@ -143,7 +146,7 @@ export function validateApiJson(apiJson: ApiJson): ValidationIssue[] {
       if (Object.prototype.hasOwnProperty.call(block, 'nextBlock')) {
         add('error', 'Controller 不能配置 nextBlock，请通过 node.nextBlock 连线。', target);
       }
-      validateController(block.functionName, block.inputs ?? {}, block.nodes, add, target);
+      validateController(block.functionName, block.inputs ?? {}, block.nodes, add, target, apiJson.schemaVersion);
       for (const node of block.nodes) {
         validateNextBlock(node.uuid, node.nextBlock, executableUuids, nodeUuids, add, target);
       }
@@ -187,8 +190,24 @@ function validateStandardBlock(
     validateOutputs(block.outputs, block.functionName, add, target);
 
     const inputs = block.inputs ?? {};
+    if (block.functionName === 'aggregate') {
+      const issue = aggregateSelectionError(inputs, true);
+      if (issue) add('error', issue, target);
+      if (typeof inputs.table !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/.test(inputs.table)) add('error', '聚合查询需要有效表名。', target);
+    }
+    if (block.functionName === 'treeQuery') {
+      const name = /^[A-Za-z][A-Za-z0-9_]*$/;
+      if (typeof inputs.datasource !== 'string' || !datasourcePattern.test(inputs.datasource)
+          || typeof inputs.table !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?$/.test(inputs.table)) add('error', '层级查询需要有效数据源与表名。', target);
+      if (!Array.isArray(inputs.fields) || !inputs.fields.length || inputs.fields.length > 64 || inputs.fields.some(field=>typeof field !== 'string' || !name.test(field))) add('error', '层级查询需要 1–64 个返回字段。', target);
+      for (const key of ['idField','parentField']) if (inputs[key] !== undefined && (typeof inputs[key] !== 'string' || !name.test(inputs[key] as string))) add('error', '层级字段必须是列名。', target);
+      if (!(isRecord(inputs.startIds) && typeof inputs.startIds.template === 'string') && (!Array.isArray(inputs.startIds) || inputs.startIds.length > 100 || inputs.startIds.some(id=>!(typeof id==='string' && id.length>0 && id.length<=128) && !(typeof id==='number' && Number.isSafeInteger(id))))) add('error', '起点需要最多 100 个 ID 或模板。', target);
+      if (inputs.direction !== undefined && !['ancestors','descendants'].includes(String(inputs.direction))) add('error', '层级方向无效。', target);
+      for (const [key,min,max] of [['maxDepth',0,64],['maxNodes',1,10000]] as const) if (inputs[key] !== undefined && (!Number.isInteger(inputs[key]) || Number(inputs[key])<min || Number(inputs[key])>max)) add('error', `${key} 超出层级预算。`, target);
+      return;
+    }
     if (block.functionName === 'executeFragment') {
-      if (isFragmentApiJson(apiJson)) {
+      if (isFragmentApiJson(apiJson) && apiJson.schemaVersion !== 2) {
         add('error', 'Fragment V1 不支持嵌套执行 Fragment。', target);
       }
       if (typeof inputs.fragmentUuid !== 'string' || !inputs.fragmentUuid.trim()) {
@@ -199,6 +218,27 @@ function validateStandardBlock(
       if (!isRecord(inputs.params)) {
         add('error', 'ExecuteFragment inputs.params 必须是对象。', target);
       }
+      if (inputs.routing !== undefined) {
+        if (apiJson.schemaVersion !== 2 || !isRecord(inputs.routing) || typeof inputs.routing.fragmentUuid !== 'string'
+            || !apiUuidPattern.test(inputs.routing.fragmentUuid) || !isRecord(inputs.routing.params)
+            || Object.keys(inputs.routing).some(key => !['fragmentUuid', 'params'].includes(key))) {
+          add('error', '预认证路由需要 v2、字面量 Fragment UUID 与 params 对象。', target);
+        }
+      }
+      if (inputs.readScope !== undefined) {
+        if (apiJson.schemaVersion !== 2 || inputs.routing !== undefined || inputs.writeScope !== undefined || !isRecord(inputs.readScope)
+            || typeof inputs.readScope.fragmentUuid !== 'string' || !apiUuidPattern.test(inputs.readScope.fragmentUuid)
+            || !isRecord(inputs.readScope.params) || Object.keys(inputs.readScope).some(key => !['fragmentUuid', 'params'].includes(key))) {
+          add('error', '只读对象范围需要 v2、字面量解析器 UUID 与 params，不能与预认证路由或写入范围混用。', target);
+        }
+      }
+      if (inputs.writeScope !== undefined) {
+        if (apiJson.schemaVersion !== 2 || inputs.routing !== undefined || inputs.readScope !== undefined || !isRecord(inputs.writeScope)
+            || typeof inputs.writeScope.fragmentUuid !== 'string' || !apiUuidPattern.test(inputs.writeScope.fragmentUuid)
+            || !isRecord(inputs.writeScope.params) || Object.keys(inputs.writeScope).some(key => !['fragmentUuid', 'params'].includes(key))) {
+          add('error', '对象写入范围需要 v2、字面量证明 Fragment 与 params，不能与预认证路由或只读范围混用。', target);
+        }
+      }
       const outputKeys = (block.outputs ?? []).map(declarationKey);
       if (outputKeys.length !== 1 || outputKeys[0] !== 'result') {
         add('error', 'ExecuteFragment outputs 必须固定为 ["result"]。', target);
@@ -206,7 +246,7 @@ function validateStandardBlock(
       return;
     }
 
-    if (['list', 'page', 'count', 'read', 'delete', 'create', 'upsert', 'update', 'assertUnique', 'createSchema', 'cascadeDelete', 'dropSchemas'].includes(block.functionName)) {
+    if (['list', 'page', 'count', 'aggregate', 'read', 'delete', 'create', 'upsert', 'update', 'assertUnique', 'createSchema', 'cascadeDelete', 'dropSchemas'].includes(block.functionName)) {
       const datasource = inputs.datasource;
       if (typeof datasource !== 'string' || !datasource.trim()) {
         add('error', '数据库 Block 必须选择数据源。', target);
@@ -239,6 +279,18 @@ function validateStandardBlock(
       add('error', '创建 Schema 必须配置 schema。', target);
     }
 
+    if (block.functionName === 'putObject') {
+      const issue = objectWriteInputError(block.inputs, value => isRecord(value) && typeof value.template === 'string' && value.template.trim().length > 0);
+      if (issue) add('error', issue, target);
+    }
+    if (block.functionName === 'headObject' || block.functionName === 'deleteObject') {
+      const issue = objectOperationInputError(block.inputs, block.functionName, value => isRecord(value) && typeof value.template === 'string' && value.template.trim().length > 0);
+      if (issue) add('error', issue, target);
+    }
+    if (block.functionName === 'getObject') {
+      const issue = objectReadInputError(block.inputs, value => isRecord(value) && typeof value.template === 'string' && value.template.trim().length > 0);
+      if (issue) add('error', issue, target);
+    }
     if (block.functionName === 'randomId') {
       if (inputs.prefix !== undefined && typeof inputs.prefix !== 'string') {
         add('error', 'randomId prefix 必须是字符串。', target);
@@ -265,7 +317,10 @@ function validateStandardBlock(
       }
     }
 
-    if (block.functionName === 'create' || block.functionName === 'upsert') {
+    if (block.functionName === 'create' && Object.hasOwn(inputs, 'rows')) {
+      const issue = createBatchError(inputs, value => !!value && typeof value === 'object' && typeof (value as Record<string, unknown>).template === 'string');
+      if (issue) add('error', issue, target);
+    } else if (block.functionName === 'create' || block.functionName === 'upsert') {
       if (typeof inputs.idField !== 'string' || !inputs.idField.trim()) {
         add('error', '写入数据必须配置唯一 ID 字段。', target);
       }
@@ -278,24 +333,31 @@ function validateStandardBlock(
     }
 
     if (block.functionName === 'update') {
-      if (!isNonEmptyRecord(inputs.fields)) {
+      const incrementIssue = updateMutationError(inputs, true);
+      if (incrementIssue) add('error', incrementIssue, target);
+      if (inputs.increments === undefined && !isNonEmptyRecord(inputs.fields)) {
         add('error', '更新字段不能为空。', target);
       }
       if (!Array.isArray(inputs.conditions) || !inputs.conditions.length) {
-        add('warning', '更新没有条件，会更新整张表，发布前需要二次确认。', target);
+        add('error', '更新必须至少保留一个有效过滤条件。', target);
       }
     }
 
     if (block.functionName === 'delete' && (!Array.isArray(inputs.conditions) || !inputs.conditions.length)) {
-      add('warning', '删除没有条件，会删除整张表数据，发布前需要二次确认。', target);
+      add('error', '删除必须至少保留一个有效过滤条件。', target);
     }
 
-    if (['list', 'page', 'count', 'read', 'delete', 'update'].includes(block.functionName)) {
+    if (['list', 'page', 'count', 'aggregate', 'read', 'delete', 'update'].includes(block.functionName)) {
       validateConditions(inputs.conditions, add, target);
     }
 
-    if (['list', 'page'].includes(block.functionName)) {
-      validateOrderBy(inputs.orderBy, add, target);
+    if (['list', 'page', 'aggregate', 'read'].includes(block.functionName)) {
+      validateOrderBy(inputs.orderBy, add, target, ['list', 'page', 'read'].includes(block.functionName));
+    }
+    if (block.functionName === 'list' && inputs.limit !== undefined
+      && !(isRecord(inputs.limit) && typeof inputs.limit.template === 'string')
+      && (typeof inputs.limit !== 'number' || !Number.isInteger(inputs.limit) || inputs.limit < 1 || inputs.limit > 10000)) {
+      add('error', '最大返回行数必须是 1–10000 的整数或模板。', target);
     }
 
     if (['addSession', 'removeSession', 'readSession'].includes(block.functionName)) {
@@ -364,8 +426,18 @@ function validateController(
   inputs: Record<string, unknown>,
   nodes: ControllerNode[],
   add: (severity: ValidationIssue['severity'], message: string, target: ValidationIssue['target']) => void,
-  target: ValidationIssue['target']
+  target: ValidationIssue['target'],
+  schemaVersion?: number
 ) {
+  if (functionName === 'for_each_controller') {
+    if (schemaVersion !== 2) add('error', '集合迭代需要 DSL v2。', target);
+    if (typeof inputs.fragmentUuid !== 'string' || !apiUuidPattern.test(inputs.fragmentUuid)) add('error', '集合迭代必须引用合法的 Fragment UUID。', target);
+    if (!Array.isArray(inputs.items) && !(isRecord(inputs.items) && typeof inputs.items.template === 'string')) add('error', 'items 必须是数组或模板。', target);
+    if (!isRecord(inputs.params)) add('error', '集合迭代 params 必须是对象。', target);
+    if (inputs.maxItems !== undefined && (!Number.isSafeInteger(inputs.maxItems) || Number(inputs.maxItems) < 1)) add('error', 'maxItems 必须是正整数。', target);
+    if (nodes.filter(n => n.value === 'done').length !== 1 || nodes.filter(n => n.value === 'error').length > 1 || nodes.some(n => n.type || !['done', 'error'].includes(String(n.value)))) add('error', '集合迭代需要唯一 done 和可选 error 分支。', target);
+    return;
+  }
   if (functionName !== 'if_controller' && functionName !== 'switch_controller') {
     add('error', `不支持的 Controller 类型：${functionName}。`, target);
     return;
@@ -381,6 +453,7 @@ function validateController(
   }
 
   if (functionName === 'if_controller') {
+    if (schemaVersion === 2 && typeof inputs.value !== 'boolean' && !(isRecord(inputs.value) && typeof inputs.value.template === 'string')) add('error', 'DSL v2 的 IF 条件必须为 boolean 或模板。', target);
     const trueNodes = nodes.filter((node) => node.value === true);
     const falseNodes = nodes.filter((node) => node.value === false);
     const unsupportedNodes = nodes.filter((node) => node.type === 'DEFAULT' || typeof node.value !== 'boolean');
@@ -555,6 +628,65 @@ function validateProcessors(
     }
 
     const name = processorName(processor as ProcessorConfig);
+    if (['range_merge','tree_inspect','tree_reindex','tree_patch'].includes(name)) {
+      try {
+        const args = collectionParamArguments(isRecord(processor) ? processor.param : undefined);
+        if (args.length > 1 || name !== 'range_merge' && args.length !== 1) throw new Error('需要单个静态配置。');
+        if (name === 'range_merge') validateRangeMergeOptions(args[0], true, collectionLimits.hardItems);
+        else if (name === 'tree_inspect' || name === 'tree_reindex') prepareTreeInspection(args[0], collectionLimits.hardItems);
+        else prepareTreePatch(args[0], collectionLimits.hardItems);
+      } catch(error) { add('error',(error as Error).message,target); }
+    }
+    let collection: ReturnType<typeof collectionArguments> | undefined;
+    if (['array_unique','array_map','array_sort','array_filter','array_flatten'].includes(name)) {
+      try { collection = collectionArguments(name as BoundedCollectionProcessor, collectionParamArguments(isRecord(processor) ? processor.param : undefined), collectionLimits.hardItems, true); }
+      catch(error) { add('error', (error as Error).message, target); }
+    }
+    if (name === 'time_range') {
+      const param = isRecord(processor) ? processor.param : undefined;
+      try { validateTimeRangeOptions(Array.isArray(param) && param.length === 1 ? param[0] : param, true); }
+      catch { add('error', 'time_range 区间配置无效。', target); }
+    }
+    if (name === 'recurrence_expand') {
+      const param = isRecord(processor) ? processor.param : undefined;
+      try { validateRecurrenceOptions(Array.isArray(param) && param.length === 1 ? param[0] : param, true); }
+      catch { add('error', 'recurrence_expand 循环配置或资源预算无效。', target); }
+    }
+    if (name === 'datetime_normalize') {
+      const param = isRecord(processor) ? processor.param : undefined;
+      try { validateDatetimeOptions(Array.isArray(param) && param.length <= 1 ? param[0] : param, true); }
+      catch { add('error', 'datetime_normalize 时间窗口或IANA时区配置无效。', target); }
+    }
+    if (name === 'integer_add') {
+      const param = isRecord(processor) ? processor.param : undefined;
+      try { validateIntegerAddArgument(Array.isArray(param) && param.length === 1 ? param[0] : param, true); }
+      catch { add('error', 'integer_add 加数或int64配置无效。', target); }
+    }
+    if (name === 'array_slice') {
+      try { validateArrayWindowArgs(isRecord(processor) ? processor.param : undefined, true); }
+      catch { add('error', 'array_slice 需要非负起始索引和1至1000的静态数量。', target); }
+    }
+    if (name === 'csv_parse') {
+      const param = isRecord(processor) ? processor.param : undefined;
+      try { validateCsvOptions(Array.isArray(param) && param.length === 1 ? param[0] : param); }
+      catch { add('error', 'csv_parse 需要静态资源预算及有效列名白名单。', target); }
+    }
+    if (name === 'array_map') {
+      try { prepareArrayProjection(collection?.argument, value => isRecord(value) && typeof value.template === 'string' && value.template.trim().length > 0); }
+      catch { add('error', 'array_map 投影配置无效。', target); }
+    }
+    if (name === 'text_match' || name === 'array_join') {
+      try {
+        const raw = isRecord(processor) ? processor.param : undefined;
+        const param = Array.isArray(raw) && raw.length === 1 ? raw[0] : raw;
+        if (name === 'text_match') validateTextMatchOptions(param, value => isRecord(value) && typeof value.template === 'string' && value.template.trim().length > 0 && Object.keys(value).every(key => ['template', 'processors'].includes(key)));
+        else validateArrayJoinOptions(Array.isArray(param) && param.length === 0 ? undefined : param);
+      } catch { add('error', `${name} 文本配置或资源预算无效。`, target); }
+    }
+    if (name === 'object_merge') {
+      try { validateObjectMergeArguments(isRecord(processor) ? processor.param : undefined); }
+      catch { add('error', 'object_merge 不接受参数。', target); }
+    }
     if (!processorNames.has(name)) {
       add('error', `不支持的处理规则：${name}。`, target);
     }
@@ -608,6 +740,12 @@ function validateCondition(
   if (!Object.prototype.hasOwnProperty.call(value, 'fieldValue')) {
     add('error', '条件值不能为空。', target);
   }
+  if (['STARTSWITH', 'CONTAINS'].includes(String(value.conditionType))
+    && !(typeof value.fieldValue === 'string' && value.fieldValue.length > 0)
+    && !(isRecord(value.fieldValue) && typeof value.fieldValue.template === 'string' && value.fieldValue.template.length > 0)
+    && !(value.optional === true && (value.fieldValue == null || value.fieldValue === ''))) {
+    add('error', `${value.conditionType} 条件需要非空字符串、模板或可忽略的空值。`, target);
+  }
   if ((value.conditionType === 'IN' || value.conditionType === 'NOTIN') && (!Array.isArray(value.fieldValue) || !value.fieldValue.length)) {
     add('error', 'IN / NOTIN 的条件值必须是非空数组。', target);
   }
@@ -616,7 +754,8 @@ function validateCondition(
 function validateOrderBy(
   value: unknown,
   add: (severity: ValidationIssue['severity'], message: string, target: ValidationIssue['target']) => void,
-  target: ValidationIssue['target']
+  target: ValidationIssue['target'],
+  allowNulls = false
 ) {
   if (value === undefined) return;
   if (!Array.isArray(value)) {
@@ -630,6 +769,11 @@ function validateOrderBy(
     }
     if (item.direction !== undefined && item.direction !== 'ASC' && item.direction !== 'DESC') {
       add('error', '排序方向只能是 ASC 或 DESC。', target);
+    }
+    if (item.nulls !== undefined && !allowNulls) {
+      add('error', '该组件不支持显式空值排序。', target);
+    } else if (item.nulls !== undefined && item.nulls !== 'first' && item.nulls !== 'last') {
+      add('error', '空值排序只能是 first 或 last。', target);
     }
   }
 }
@@ -1029,6 +1173,7 @@ function validateTemplateReferences(
   const paramKeys = new Set(fragment ? (apiJson.params ?? []).map(declarationKey) : []);
   const blockOutputs = new Map<string, Set<string>>();
   for (const block of apiJson.blocks ?? []) {
+    if (isControllerBlock(block) && block.functionName === 'for_each_controller') blockOutputs.set(block.uuid, new Set(['results']));
     if (!isStandardBlock(block)) {
       continue;
     }
