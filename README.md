@@ -21,6 +21,10 @@ yarn install
 yarn dev
 ```
 
+工作区联调时，在 `mokelay-workspace` 根目录执行 `npm run dev`。编辑器使用 [HTTPS 5173](https://127.0.0.1:5173/)，未登录时跳到 [官网登录](https://127.0.0.1:3000/login)，登录后回到原页面。从 `localhost:5173` 打开时会自动转到 `127.0.0.1`，以便登录 Cookie 与后端同站。首次使用本机开发证书时，先打开 [服务健康检查](https://127.0.0.1:8787/health) 并确认本机证书。
+
+工作区通过 `LARK_DEV_TLS_CERT` 和 `LARK_DEV_TLS_KEY` 传入共享 PEM 文件路径。单独运行编辑器时，Vite 默认生成临时证书。开发 API 默认为 `https://127.0.0.1:8787`，可通过 `VITE_MOKELAY_API_BASE_URL` 和 `VITE_MOKELAY_WEBSITE_BASE_URL` 指定 API 与官网地址。生产构建保留独立域名配置。
+
 ## 常用命令
 
 ```bash
@@ -79,6 +83,8 @@ npm run e2e:install
 ```bash
 npm run e2e
 ```
+
+常规 Playwright 用例在独立的 4173 端口运行，编辑器界面测试使用受控接口。要验证实际工作区，请启动工作区服务后在本目录运行 `npm run check:dev`，检查 HTTPS、热更新连接、`/api/mokelay/me` 的跨域响应与官网登录跳转。
 
 如需可视化调试：
 

@@ -696,7 +696,8 @@ test('renders a web style static top navigation layout', async ({ page }) => {
   await expect.poll(async () => topNav.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
 });
 
-test('renders an internal admin shell layout with a page slot', async ({ page }) => {
+test('renders an internal admin shell layout with a page slot', async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: 'mokelay-editor-locale', value: 'zh', url: baseURL! }]);
   const pageUuid = '77777777-7777-4777-8777-777777777777';
 
   await resetEditor(page, {
@@ -816,6 +817,7 @@ test('renders an internal admin shell layout with a page slot', async ({ page })
   await page.getByRole('button', { name: '展开低代码菜单' }).click();
   await expect(page.getByTestId('internal-admin-sidebar').getByText('Banner(新)')).toBeVisible();
   await expect(page.getByTestId('internal-admin-header')).toContainText('权限申请教程');
+  await expect(page.getByRole('button', { name: '切换菜单', exact: true })).toBeVisible();
   await expect(page.getByTestId('internal-admin-quick-menu')).toContainText('快捷菜单');
   await expect(page.getByTestId('internal-admin-quick-menu')).toContainText('客户管理');
   await expect(page.getByTestId('internal-admin-quick-menu')).toContainText('101');

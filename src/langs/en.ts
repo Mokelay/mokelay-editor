@@ -13,6 +13,24 @@ export const enMessages = {
     chinese: '中文',
     english: 'English'
   },
+  layout: {
+    internalAdmin: {
+      fullscreen: 'Fullscreen',
+      typeScale: 'Text size',
+      translate: 'Translate',
+      testEnvironment: 'Test environment',
+      searchMenu: 'Search menu...',
+      favoriteMenu: 'Favorites',
+      home: 'Home',
+      permissionGuide: 'Permission guide',
+      administrator: 'Administrator',
+      tool: 'Tool',
+      collapse: 'Collapse ',
+      expand: 'Expand ',
+      toggleMenu: 'Toggle menu',
+      quickMenu: 'Quick menu'
+    }
+  },
   editor: {
     placeholder: 'Start typing your content...',
     defaultParagraph: 'Welcome to the Mokelay editor starter template.',

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const DEVELOPMENT_MOKELAY_API_BASE_URL = 'http://localhost:8787';
+const DEVELOPMENT_MOKELAY_API_BASE_URL = 'https://127.0.0.1:8787';
 const PRODUCTION_MOKELAY_API_BASE_URL = 'https://api.mokelay.com';
 
 function normalizeApiBaseUrl(value: string) {

@@ -1,4 +1,5 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type ConfigEnv, type Plugin } from 'vite';
+import basicSsl from '@vitejs/plugin-basic-ssl';
 import vue from '@vitejs/plugin-vue';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -25,12 +26,70 @@ function componentsBuildHash() {
   return hash.digest('hex');
 }
 
-export default defineConfig(() => ({
+function canonicalEditorHost(port: number): Plugin {
+  return {
+    name: 'mokelay-editor-local-origin',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const host = req.headers.host ?? req.headers[':authority'];
+        const path = req.url ?? '/';
+        if (
+          host !== 'localhost:' + port ||
+          (req.method !== 'GET' && req.method !== 'HEAD') ||
+          !req.headers.accept?.includes('text/html') ||
+          !path.startsWith('/') || path.startsWith('//')
+        ) return next();
+        // Login cookies and the return URL must use the same host as the API.
+        res.writeHead(307, {
+          Location: 'https://127.0.0.1:' + port + path,
+          'Cache-Control': 'no-store',
+          'Referrer-Policy': 'no-referrer'
+        });
+        res.end();
+      });
+    }
+  };
+}
+
+function editorConfig({ command, mode, isPreview }: ConfigEnv) {
+  const dev = command === 'serve' && !isPreview;
+  const fixture = dev && mode === 'e2e';
+  const env = loadEnv(mode, process.cwd(), ['VITE_MOKELAY_', 'LARK_DEV_TLS_', 'LARK_API_PORT']);
+  const key = env.LARK_DEV_TLS_KEY;
+  const cert = env.LARK_DEV_TLS_CERT;
+  if (dev && !fixture && Boolean(cert) !== Boolean(key)) {
+    throw new Error('Configure both LARK_DEV_TLS_CERT and LARK_DEV_TLS_KEY');
+  }
+  const https = dev && !fixture && key && cert ? { key: readFileSync(key), cert: readFileSync(cert) } : undefined;
+  // Old .env files commonly pin the previous HTTP localhost default.
+  const configuredApi = env.VITE_MOKELAY_API_BASE_URL?.trim();
+  const api = !configuredApi || /^http:\/\/(?:localhost|127\.0\.0\.1):8787\/?$/.test(configuredApi)
+    ? 'https://127.0.0.1:' + (env.LARK_API_PORT || 8787)
+    : configuredApi;
+  const port = fixture ? 4173 : 5173;
+  return {
+    define: {
+      __APP_VERSION__: JSON.stringify(new Date().toISOString()),
+      ...(dev && { 'import.meta.env.VITE_MOKELAY_API_BASE_URL': JSON.stringify(api) })
+    },
+    plugins: [
+      vue(),
+      dev && !fixture && !https && basicSsl({ domains: ['127.0.0.1', 'localhost'] }),
+      dev && !fixture && api.startsWith('https://127.0.0.1:') && canonicalEditorHost(port)
+    ],
+    cacheDir: fixture ? 'node_modules/.vite-editor-e2e' : undefined,
+    server: {
+      host: '127.0.0.1',
+      port,
+      strictPort: true,
+      https
+    }
+  };
+}
+
+export default defineConfig((context) => ({
   base: './',
-  define: {
-    __APP_VERSION__: JSON.stringify(new Date().toISOString())
-  },
-  plugins: [vue()],
+  ...editorConfig(context),
   build: {
     // JSON Editor 和本地 Block metadata 是已独立拆分的大型功能块，高于 Vite 的默认 500 kB 提示线。
     chunkSizeWarningLimit: 1050,
@@ -93,17 +152,6 @@ export default defineConfig(() => ({
 
         }
       }
-    }
-  },
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    strictPort: true,
-    hmr: {
-      host: 'localhost',
-      protocol: 'ws',
-      port: 5173,
-      clientPort: 5173
     }
   },
   optimizeDeps: {

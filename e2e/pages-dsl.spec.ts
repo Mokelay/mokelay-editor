@@ -1,52 +1,25 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
-import {
-  resetEditor,
-  type MockMokelayLayout,
-  type MockMokelayPage
-} from './helpers/editor';
+import { expect, test, type Page } from '@playwright/test';
+import { resetEditor, type MockMokelayPage } from './helpers/editor';
 
-const serverRoot = resolve(process.cwd(), '../mokelay-server/server/assets');
-const pageUuids = [
-  'pages',
-  'mokelay_list_page',
-  'mokelay_create_page',
-  'mokelay_system_page'
-];
+test.use({ locale: 'zh-CN' });
 
-function readJsonAsset<T>(assetPath: string): T {
-  return JSON.parse(readFileSync(resolve(serverRoot, assetPath), 'utf8')) as T;
-}
-
-function readSystemPage(uuid: string): MockMokelayPage {
-  return readJsonAsset<MockMokelayPage>(`mokelay/pages/${uuid}.json`);
-}
-
-function readSystemLayout(uuid: string): MockMokelayLayout {
-  const layoutJson = readJsonAsset<Record<string, unknown>>(`mokelay/layouts/${uuid}.json`);
-  return {
-    uuid,
-    name: typeof layoutJson.name === 'string' ? layoutJson.name : uuid,
-    layoutJson,
-    createdAt: typeof layoutJson.createdAt === 'string' ? layoutJson.createdAt : undefined,
-    updatedAt: typeof layoutJson.updatedAt === 'string' ? layoutJson.updatedAt : undefined
-  };
-}
-
-function pageSystemOptions() {
-  return {
-    systemPages: pageUuids.map(readSystemPage),
-    systemLayouts: [readSystemLayout('mokelay_layout')],
-    seedDefaultPage: false
-  };
+async function openAppPages(page: Page, pages: MockMokelayPage[] = []) {
+  const state = await resetEditor(page, {
+    initialRoute: '/#/app?uuid=console',
+    apps: [{ id: 1, uuid: 'console', alias: 'Console', description: 'Internal tools' }],
+    seedDefaultPage: false,
+    pages
+  });
+  const listRequest = page.waitForRequest((request) =>
+    request.method() === 'GET' && new URL(request.url()).pathname === '/api/mokelay/list_pages'
+  );
+  await page.getByRole('tab', { name: '页面' }).click();
+  expect(new URL((await listRequest).url()).searchParams.get('appUuid')).toBe('console');
+  return state;
 }
 
 test('creates a page with an editable generated slug and requires a page name', async ({ page }) => {
-  const apiState = await resetEditor(page, {
-    initialRoute: '/#/pages',
-    ...pageSystemOptions()
-  });
+  const apiState = await openAppPages(page);
   let createRequestCount = 0;
   page.on('request', (request) => {
     if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/mokelay/create_page') {
@@ -80,6 +53,7 @@ test('creates a page with an editable generated slug and requires a page name', 
 
   const createRequest = await createRequestPromise;
   expect(createRequest.postDataJSON()).toEqual({
+    appUuid: 'console',
     uuid: 'customer_orders',
     name: 'Landing Page',
     blocks: []
@@ -93,10 +67,7 @@ test('creates a page with an editable generated slug and requires a page name', 
 });
 
 test('regenerates a page slug when the standard create input is cleared', async ({ page }) => {
-  await resetEditor(page, {
-    initialRoute: '/#/pages',
-    ...pageSystemOptions()
-  });
+  await openAppPages(page);
 
   await page.getByRole('button', { name: '创建页面' }).click();
   const createDialog = page.getByTestId('action-dialog');
@@ -118,15 +89,12 @@ test('regenerates a page slug when the standard create input is cleared', async 
 });
 
 test('keeps the standard create dialog open after a canonical duplicate slug', async ({ page }) => {
-  await resetEditor(page, {
-    initialRoute: '/#/pages',
-    ...pageSystemOptions(),
-    pages: [{
-      uuid: 'customer_orders',
-      name: 'Existing orders',
-      blocks: []
-    }]
-  });
+  await openAppPages(page, [{
+    appUuid: 'console',
+    uuid: 'customer_orders',
+    name: 'Existing orders',
+    blocks: []
+  }]);
 
   await page.getByRole('button', { name: '创建页面' }).click();
   const createDialog = page.getByTestId('action-dialog');

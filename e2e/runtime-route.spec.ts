@@ -7,6 +7,8 @@ import {
   type MockMokelayPage
 } from './helpers/editor';
 
+test.use({ locale: 'zh-CN' });
+
 const topNavBlockTypes = new Set(['MSiteTopNav', 'MEditorTopNav', 'MWebTopNav', 'MTopNav']);
 
 function runtimePage(uuid: string, text: string): MockMokelayPage {
@@ -154,6 +156,7 @@ test('renders a built-in page DSL from a bare path', async ({ page }) => {
 test('renders a built-in source page with the shared editor layout from a runtime route', async ({ page }) => {
   const uuid = 'home';
   await mockPagesApi(page, {
+    loggedInUser: { name: 'Editor', enterprise_name: 'Workspace' },
     seedDefaultPage: false,
     systemPages: [readSystemPageAsset(uuid)],
     systemLayouts: [readSystemLayoutAsset('mokelay_layout')]
@@ -176,6 +179,8 @@ test('renders a built-in source page with the shared editor layout from a runtim
   await expect(page.getByTestId('layout-top-nav')).toContainText('Mokelay Editor');
   await expect(page.getByTestId('layout-page-slot-panel')).toBeVisible();
   await expect(page.getByTestId('preview-panel')).toContainText('应用管理');
+  await expect(page.getByRole('link', { name: 'Editor · Workspace' }))
+    .toHaveAttribute('href', 'https://127.0.0.1:3000/dashboard');
 });
 
 test('layout navigation replaces only the page DSL and keeps the current layout', async ({ page }) => {

@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { mockPagesApi, resetEditor } from './helpers/editor';
 
+test.use({ locale: 'zh-CN' });
+
 test('renders the app list on the editor home route', async ({ page }) => {
   await resetEditor(page, {
     initialRoute: '/',
@@ -233,5 +235,6 @@ test('removes root API and page navigation entries', async ({ page }) => {
   await expect(page.locator('nav a[href="#/pages"]')).toHaveCount(0);
 
   await page.goto('/#/pages');
-  await expect(page.getByText(/not found|未找到/i)).toBeVisible();
+  await expect(page.getByTestId('not-found-page')).toContainText('404');
+  await expect(page.getByRole('heading', { name: '页面不存在' })).toBeVisible();
 });

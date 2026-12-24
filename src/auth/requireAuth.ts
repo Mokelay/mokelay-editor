@@ -1,6 +1,6 @@
 import { apiClient } from '@/composables/useApi';
 
-const DEVELOPMENT_WEBSITE_BASE_URL = 'http://localhost:3000';
+const DEVELOPMENT_WEBSITE_BASE_URL = 'https://127.0.0.1:3000';
 const PRODUCTION_WEBSITE_BASE_URL = 'https://www.mokelay.com';
 
 type AuthSessionResponse = {
@@ -11,7 +11,7 @@ type AuthSessionResponse = {
   };
 };
 
-function websiteBaseUrl() {
+export function websiteBaseUrl() {
   const configured = import.meta.env.VITE_MOKELAY_WEBSITE_BASE_URL;
   return (configured || (import.meta.env.PROD ? PRODUCTION_WEBSITE_BASE_URL : DEVELOPMENT_WEBSITE_BASE_URL)).replace(/\/+$/, '');
 }

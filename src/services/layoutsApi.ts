@@ -1,3 +1,4 @@
+import { websiteBaseUrl } from '@/auth/requireAuth';
 import { apiClient } from '@/composables/useApi';
 import {
   normalizeLayoutJson,
@@ -166,6 +167,18 @@ export async function getLayout(uuid: string) {
   return normalizeLayoutResponse(unwrapApiResponse(response.data));
 }
 
+// Resolve the built-in editor's account link on the rendered copy only.
+// Custom layouts and their persisted DSL keep their configured destinations.
+function configureEditorAccount(layout: MokelayLayout) {
+  if (layout.uuid !== 'mokelay_layout') return;
+  const actions = layout.blocks.find((block) => block.id === 'editor-top-nav')?.data?.userActions;
+  if (!Array.isArray(actions)) return;
+  const account = actions.find((action) => action?.id === 'current-user' && action.type === 'MLink');
+  if (account?.data?.url === 'https://www.mokelay.com/dashboard') {
+    account.data.url = new URL('/dashboard', websiteBaseUrl()).href;
+  }
+}
+
 export async function getSystemLayout(uuid: string) {
   const response = await apiClient.get<MokelayApiResponse<LayoutResponse>>('/api/mokelay/read_mokelay_layout_json', {
     params: { uuid }
@@ -176,7 +189,9 @@ export async function getSystemLayout(uuid: string) {
     throw new Error('Layout not found.');
   }
 
-  return normalizeSystemLayout(data.layout);
+  const layout = normalizeSystemLayout(data.layout);
+  configureEditorAccount(layout);
+  return layout;
 }
 
 export async function listLayouts(params: ListLayoutsParams) {
@@ -206,7 +221,9 @@ export async function getPageRenderBundle(uuid: string, source: PageSource = 'us
   const response = await apiClient.get<MokelayApiResponse<BundleResponse>>('/api/mokelay/render_page_bundle', {
     params: { uuid, source }
   });
-  return normalizePageRenderBundle(unwrapApiResponse(response.data));
+  const bundle = normalizePageRenderBundle(unwrapApiResponse(response.data));
+  if (source === 'system' && bundle.layout) configureEditorAccount(bundle.layout);
+  return bundle;
 }
 
 function unwrapApiResponse<T>(value: MokelayApiResponse<T>): T {
